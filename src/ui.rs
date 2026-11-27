@@ -9,7 +9,8 @@ use crate::config::{
 };
 use crate::i18n::{format_ram_hint, texts, Lang};
 use crate::icons::{
-    self, generate_intro_ghost_textures, generate_sidebar_icons, make_frosted_wallpaper,
+    self, generate_intro_ghost_textures, make_frosted_wallpaper, rasterize_svg_exact, SVG_CART,
+    SVG_DISCORD, SVG_GEAR, SVG_SIDEBAR_GHOST, SVG_TELEGRAM, SVG_VK,
 };
 use egui::{
     pos2, vec2, Align, Align2, Color32, ColorImage, Context, CornerRadius, CursorIcon, FontFamily,
@@ -18,6 +19,8 @@ use egui::{
 };
 use std::sync::mpsc::{self, Receiver, Sender};
 use std::time::{Duration, Instant};
+
+const EASTER_EGG_URL: &str = "https://keifurukawafunnych.com/games/mud-pig-wash/";
 
 static WALLPAPER_BYTES: [&[u8]; 18] = [
     include_bytes!("../assets/wallpapers/01-storm-sea.jpg"),
@@ -40,8 +43,6 @@ static WALLPAPER_BYTES: [&[u8]; 18] = [
     include_bytes!("../assets/wallpapers/18-submarine-sonar.jpg"),
 ];
 
-static LOGO_PNG: &[u8] = include_bytes!("../assets/logo.png");
-
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum SettingsTab {
     Appearance,
@@ -57,15 +58,13 @@ enum StatusMode {
     Launching,
 }
 
-/// Color palette calibrated specifically for egui's sRGB blending (no chalky white borders!).
+/// Deep obsidian / crisp light slate palette — ZERO borders anywhere.
 struct Palette {
     dark: bool,
     window_bg: Color32,
     glass_tint: Color32,
-    glass_border: Color32,
     ctrl_tint: Color32,
     ctrl_hover: Color32,
-    ctrl_border: Color32,
     text_primary: Color32,
     text_secondary: Color32,
     text_muted: Color32,
@@ -76,15 +75,12 @@ struct Palette {
     progress_track: Color32,
     progress_fill: Color32,
     emerald: Color32,
-    modal_bg: Color32,
-    modal_border: Color32,
+    settings_nav_tint: Color32,
+    settings_main_tint: Color32,
     card_bg: Color32,
-    card_border: Color32,
     input_bg: Color32,
-    input_border: Color32,
     btn_sec_bg: Color32,
     btn_sec_hover: Color32,
-    btn_sec_border: Color32,
     seg_bg: Color32,
     seg_active: Color32,
     toast_bg: Color32,
@@ -95,44 +91,38 @@ impl Palette {
         if dark {
             Self {
                 dark: true,
-                window_bg: Color32::from_rgb(12, 13, 16),
-                glass_tint: Color32::from_rgba_unmultiplied(10, 12, 16, 122),
-                glass_border: Color32::from_rgba_unmultiplied(255, 255, 255, 7),
-                ctrl_tint: Color32::from_rgba_unmultiplied(14, 16, 22, 115),
-                ctrl_hover: Color32::from_rgba_unmultiplied(255, 255, 255, 18),
-                ctrl_border: Color32::from_rgba_unmultiplied(255, 255, 255, 8),
-                text_primary: Color32::from_rgb(244, 244, 245),
-                text_secondary: Color32::from_rgb(212, 212, 216),
-                text_muted: Color32::from_rgb(156, 163, 175),
-                text_subtle: Color32::from_rgb(113, 113, 122),
-                play_bg: Color32::from_rgb(244, 244, 245),
+                window_bg: Color32::from_rgb(9, 11, 15),
+                glass_tint: Color32::from_rgba_unmultiplied(9, 11, 16, 126),
+                ctrl_tint: Color32::from_rgba_unmultiplied(12, 15, 22, 124),
+                ctrl_hover: Color32::from_rgba_unmultiplied(255, 255, 255, 22),
+                text_primary: Color32::from_rgb(244, 246, 250),
+                text_secondary: Color32::from_rgb(212, 216, 224),
+                text_muted: Color32::from_rgb(148, 158, 174),
+                text_subtle: Color32::from_rgb(104, 114, 130),
+                play_bg: Color32::from_rgb(244, 246, 250),
                 play_hover: Color32::from_rgb(255, 255, 255),
-                play_text: Color32::from_rgb(12, 13, 16),
-                progress_track: Color32::from_rgba_unmultiplied(255, 255, 255, 20),
+                play_text: Color32::from_rgb(10, 12, 16),
+                progress_track: Color32::from_rgba_unmultiplied(255, 255, 255, 24),
                 progress_fill: Color32::from_rgb(255, 255, 255),
                 emerald: Color32::from_rgb(52, 211, 153),
-                modal_bg: Color32::from_rgb(20, 20, 22),
-                modal_border: Color32::from_rgb(33, 33, 38),
-                card_bg: Color32::from_rgb(28, 28, 32),
-                card_border: Color32::from_rgb(38, 38, 43),
-                input_bg: Color32::from_rgb(20, 20, 22),
-                input_border: Color32::from_rgb(42, 42, 48),
-                btn_sec_bg: Color32::from_rgb(38, 38, 43),
-                btn_sec_hover: Color32::from_rgb(50, 50, 56),
-                btn_sec_border: Color32::TRANSPARENT,
-                seg_bg: Color32::from_rgb(20, 20, 22),
-                seg_active: Color32::from_rgb(44, 44, 50),
-                toast_bg: Color32::from_rgba_unmultiplied(20, 22, 28, 242),
+                // Deep cool obsidian Mica tint over blurred wallpaper (no muddy warm-gray!)
+                settings_nav_tint: Color32::from_rgba_unmultiplied(7, 9, 13, 242),
+                settings_main_tint: Color32::from_rgba_unmultiplied(11, 13, 19, 232),
+                card_bg: Color32::from_rgba_unmultiplied(20, 24, 33, 215),
+                input_bg: Color32::from_rgba_unmultiplied(9, 11, 16, 235),
+                btn_sec_bg: Color32::from_rgb(31, 37, 49),
+                btn_sec_hover: Color32::from_rgb(43, 50, 66),
+                seg_bg: Color32::from_rgba_unmultiplied(9, 11, 16, 235),
+                seg_active: Color32::from_rgb(36, 43, 57),
+                toast_bg: Color32::from_rgba_unmultiplied(14, 17, 24, 244),
             }
         } else {
             Self {
                 dark: false,
                 window_bg: Color32::from_rgb(241, 245, 249),
-                glass_tint: Color32::from_rgba_unmultiplied(255, 255, 255, 172),
-                glass_border: Color32::from_rgba_unmultiplied(15, 23, 42, 14),
-                ctrl_tint: Color32::from_rgba_unmultiplied(255, 255, 255, 196),
-                ctrl_hover: Color32::from_rgba_unmultiplied(15, 23, 42, 16),
-                ctrl_border: Color32::from_rgba_unmultiplied(15, 23, 42, 18),
+                glass_tint: Color32::from_rgba_unmultiplied(255, 255, 255, 182),
+                ctrl_tint: Color32::from_rgba_unmultiplied(255, 255, 255, 206),
+                ctrl_hover: Color32::from_rgba_unmultiplied(15, 23, 42, 18),
                 text_primary: Color32::from_rgb(15, 23, 42),
                 text_secondary: Color32::from_rgb(30, 41, 59),
                 text_muted: Color32::from_rgb(71, 85, 105),
@@ -143,18 +133,15 @@ impl Palette {
                 progress_track: Color32::from_rgba_unmultiplied(15, 23, 42, 28),
                 progress_fill: Color32::from_rgb(15, 23, 42),
                 emerald: Color32::from_rgb(16, 185, 129),
-                modal_bg: Color32::from_rgb(255, 255, 255),
-                modal_border: Color32::from_rgb(226, 232, 240),
-                card_bg: Color32::from_rgb(244, 246, 249),
-                card_border: Color32::from_rgb(226, 232, 240),
-                input_bg: Color32::from_rgb(255, 255, 255),
-                input_border: Color32::from_rgb(203, 213, 225),
-                btn_sec_bg: Color32::from_rgb(255, 255, 255),
-                btn_sec_hover: Color32::from_rgb(241, 245, 249),
-                btn_sec_border: Color32::from_rgb(203, 213, 225),
-                seg_bg: Color32::from_rgb(226, 232, 240),
+                settings_nav_tint: Color32::from_rgba_unmultiplied(233, 239, 247, 244),
+                settings_main_tint: Color32::from_rgba_unmultiplied(243, 246, 251, 238),
+                card_bg: Color32::from_rgba_unmultiplied(255, 255, 255, 242),
+                input_bg: Color32::from_rgb(237, 242, 248),
+                btn_sec_bg: Color32::from_rgb(228, 234, 243),
+                btn_sec_hover: Color32::from_rgb(216, 225, 237),
+                seg_bg: Color32::from_rgb(228, 234, 243),
                 seg_active: Color32::from_rgb(255, 255, 255),
-                toast_bg: Color32::from_rgba_unmultiplied(255, 255, 255, 246),
+                toast_bg: Color32::from_rgba_unmultiplied(255, 255, 255, 248),
             }
         }
     }
@@ -246,7 +233,6 @@ pub struct VeilLauncherApp {
     settings_open: bool,
     settings_tab: SettingsTab,
     settings_backup: Option<LauncherConfig>,
-    lang_dropdown_open: bool,
 
     ram_gb: u64,
     detected_dir: Option<String>,
@@ -256,10 +242,12 @@ pub struct VeilLauncherApp {
     wallpapers: Vec<Option<(TextureHandle, TextureHandle)>>,
     wp_rx: Receiver<(usize, ColorImage, ColorImage)>,
 
-    // Crisp SSAA vector textures
-    logo_tex: Option<TextureHandle>,
+    // Crisp 1:1 device-pixel SVG textures
+    icons_ppp: f32,
+    logo_tex: TextureHandle,
     intro_ghost_sharp: TextureHandle,
-    intro_ghost_blur: TextureHandle,
+    intro_ghost_appear_blur: TextureHandle,
+    intro_ghost_glow_halo: TextureHandle,
     icon_cart: TextureHandle,
     icon_tg: TextureHandle,
     icon_vk: TextureHandle,
@@ -276,6 +264,9 @@ pub struct VeilLauncherApp {
 
     intro_start: Instant,
     intro_dismissed: bool,
+
+    logo_easter_clicks: u8,
+    last_logo_click: Option<Instant>,
 
     tx: Sender<BackendEvent>,
     rx: Receiver<BackendEvent>,
@@ -305,10 +296,11 @@ pub struct VeilLauncherApp {
 
 impl VeilLauncherApp {
     pub fn new(cc: &eframe::CreationContext<'_>) -> Self {
-        // Remove default egui white/gray strokes globally
         let mut visuals = egui::Visuals::dark();
         visuals.widgets.noninteractive.bg_stroke = Stroke::NONE;
         visuals.widgets.inactive.bg_stroke = Stroke::NONE;
+        visuals.widgets.hovered.bg_stroke = Stroke::NONE;
+        visuals.widgets.active.bg_stroke = Stroke::NONE;
         visuals.window_stroke = Stroke::NONE;
         cc.egui_ctx.set_visuals(visuals);
 
@@ -317,29 +309,57 @@ impl VeilLauncherApp {
         let detected_dir = detect_game_directory();
         let system_dark = is_system_dark_mode();
 
-        // Sidebar logo (convert alpha mask to pure white so tinting works in dark & light themes)
-        let logo_tex = decode_image_bytes(LOGO_PNG).map(|mut ci| {
-            for px in &mut ci.pixels {
-                let lum_a = ((px.r() as u32 + px.g() as u32 + px.b() as u32) / 3).min(px.a() as u32) as u8;
-                *px = Color32::from_rgba_unmultiplied(255, 255, 255, lum_a);
-            }
-            cc.egui_ctx.load_texture("veil_logo", ci, TextureOptions::LINEAR)
-        });
+        let ppp = cc.egui_ctx.pixels_per_point().max(1.0);
+        let logo_px = (28.0 * ppp).round() as u32;
+        let ic_px = (19.0 * ppp).round() as u32;
+        let gear_px = (20.0 * ppp).round() as u32;
 
-        let (ghost_sharp_ci, ghost_blur_ci) = generate_intro_ghost_textures();
+        let logo_tex = cc.egui_ctx.load_texture(
+            "veil_logo",
+            rasterize_svg_exact(SVG_SIDEBAR_GHOST, logo_px, logo_px),
+            TextureOptions::LINEAR,
+        );
+
+        let (ghost_sharp_ci, ghost_appear_ci, ghost_halo_ci) = generate_intro_ghost_textures();
         let intro_ghost_sharp =
             cc.egui_ctx
                 .load_texture("intro_ghost_sharp", ghost_sharp_ci, TextureOptions::LINEAR);
-        let intro_ghost_blur =
-            cc.egui_ctx
-                .load_texture("intro_ghost_blur", ghost_blur_ci, TextureOptions::LINEAR);
+        let intro_ghost_appear_blur = cc.egui_ctx.load_texture(
+            "intro_ghost_appear_blur",
+            ghost_appear_ci,
+            TextureOptions::LINEAR,
+        );
+        let intro_ghost_glow_halo = cc.egui_ctx.load_texture(
+            "intro_ghost_glow_halo",
+            ghost_halo_ci,
+            TextureOptions::LINEAR,
+        );
 
-        let (cart_ci, tg_ci, vk_ci, dc_ci, gear_ci) = generate_sidebar_icons();
-        let icon_cart = cc.egui_ctx.load_texture("ic_cart", cart_ci, TextureOptions::LINEAR);
-        let icon_tg = cc.egui_ctx.load_texture("ic_tg", tg_ci, TextureOptions::LINEAR);
-        let icon_vk = cc.egui_ctx.load_texture("ic_vk", vk_ci, TextureOptions::LINEAR);
-        let icon_dc = cc.egui_ctx.load_texture("ic_dc", dc_ci, TextureOptions::LINEAR);
-        let icon_gear = cc.egui_ctx.load_texture("ic_gear", gear_ci, TextureOptions::LINEAR);
+        let icon_cart = cc.egui_ctx.load_texture(
+            "ic_cart",
+            rasterize_svg_exact(SVG_CART, ic_px, ic_px),
+            TextureOptions::LINEAR,
+        );
+        let icon_tg = cc.egui_ctx.load_texture(
+            "ic_tg",
+            rasterize_svg_exact(SVG_TELEGRAM, ic_px, ic_px),
+            TextureOptions::LINEAR,
+        );
+        let icon_vk = cc.egui_ctx.load_texture(
+            "ic_vk",
+            rasterize_svg_exact(SVG_VK, ic_px, ic_px),
+            TextureOptions::LINEAR,
+        );
+        let icon_dc = cc.egui_ctx.load_texture(
+            "ic_dc",
+            rasterize_svg_exact(SVG_DISCORD, ic_px, ic_px),
+            TextureOptions::LINEAR,
+        );
+        let icon_gear = cc.egui_ctx.load_texture(
+            "ic_gear",
+            rasterize_svg_exact(SVG_GEAR, gear_px, gear_px),
+            TextureOptions::LINEAR,
+        );
 
         let mut wallpapers: Vec<Option<(TextureHandle, TextureHandle)>> =
             (0..18).map(|_| None).collect();
@@ -381,15 +401,16 @@ impl VeilLauncherApp {
             settings_open: false,
             settings_tab: SettingsTab::Appearance,
             settings_backup: None,
-            lang_dropdown_open: false,
             ram_gb,
             detected_dir,
             system_dark,
             wallpapers,
             wp_rx,
+            icons_ppp: ppp,
             logo_tex,
             intro_ghost_sharp,
-            intro_ghost_blur,
+            intro_ghost_appear_blur,
+            intro_ghost_glow_halo,
             icon_cart,
             icon_tg,
             icon_vk,
@@ -403,6 +424,8 @@ impl VeilLauncherApp {
             last_fact_tick: now,
             intro_start: now,
             intro_dismissed: false,
+            logo_easter_clicks: 0,
+            last_logo_click: None,
             tx,
             rx,
             servers: ServersStatus::default(),
@@ -442,6 +465,21 @@ impl VeilLauncherApp {
             "light" => false,
             "system" => self.system_dark,
             _ => true,
+        }
+    }
+
+    fn register_logo_click(&mut self) {
+        let now = Instant::now();
+        if let Some(prev) = self.last_logo_click {
+            if now.duration_since(prev) > Duration::from_secs(15) {
+                self.logo_easter_clicks = 0;
+            }
+        }
+        self.last_logo_click = Some(now);
+        self.logo_easter_clicks = self.logo_easter_clicks.saturating_add(1);
+        if self.logo_easter_clicks >= 15 {
+            self.logo_easter_clicks = 0;
+            open_url(EASTER_EGG_URL);
         }
     }
 
@@ -486,7 +524,6 @@ impl VeilLauncherApp {
     fn open_settings(&mut self) {
         self.system_dark = is_system_dark_mode();
         self.settings_backup = Some(self.cfg.clone());
-        self.lang_dropdown_open = false;
         self.settings_open = true;
     }
 
@@ -494,14 +531,12 @@ impl VeilLauncherApp {
         if let Some(b) = self.settings_backup.take() {
             self.cfg = b;
         }
-        self.lang_dropdown_open = false;
         self.settings_open = false;
     }
 
     fn save_settings(&mut self) {
         self.settings_backup = None;
         let _ = save_config(&self.cfg);
-        self.lang_dropdown_open = false;
         self.settings_open = false;
         let msg = texts(self.lang()).toast_saved;
         self.show_toast(msg);
@@ -615,7 +650,7 @@ impl VeilLauncherApp {
     }
 
     /// Draws a REAL frosted-glass rounded panel by sampling the Gaussian-blurred wallpaper texture
-    /// at exact screen-space UVs, then applying the translucent glass tint + subtle hairline!
+    /// at exact screen-space UVs, then applying the translucent glass tint (zero borders!).
     fn draw_frosted_panel(
         &self,
         painter: &Painter,
@@ -623,7 +658,6 @@ impl VeilLauncherApp {
         rounding: f32,
         screen_rect: Rect,
         tint: Color32,
-        border: Color32,
     ) {
         let pts = rounded_rect_pts(panel_rect, rounding);
         let center = panel_rect.center();
@@ -675,16 +709,7 @@ impl VeilLauncherApp {
             draw_blur_mesh(first_blur, 1.0, 1.0);
         }
 
-        // Translucent dark/light glass tint + optional ultra-subtle border
         painter.rect_filled(panel_rect, rounding, tint);
-        if border.a() > 0 {
-            painter.rect_stroke(
-                panel_rect,
-                rounding,
-                Stroke::new(1.0_f32, border),
-                StrokeKind::Inside,
-            );
-        }
     }
 
     fn draw_wallpaper_layer(&self, painter: &Painter, rect: Rect, pal: &Palette) {
@@ -711,7 +736,6 @@ impl VeilLauncherApp {
             draw_sharp(first_tex, 1.0, 1.0);
         }
 
-        // Subtle left/bottom vignette so background remains bright & crisp in both themes
         let (tl, tr, bl, br) = if pal.dark {
             (
                 Color32::from_rgba_unmultiplied(8, 10, 14, 128),
@@ -738,11 +762,7 @@ impl VeilLauncherApp {
         painter.add(mesh);
     }
 
-    /// Faithful 1:1 recreation of the user's HTML intro animation:
-    /// - Exact SVG ghost logo (`M0 42C0 17 20 0 49 0...`) unblurring & scaling `0.6 -> 1.0`
-    /// - True Gaussian outer glow pulse at `1.0s`
-    /// - Centered stage expansion at `1.5s` (`cubic-bezier(.65,0,.25,1)`)
-    /// - Letter-by-letter `Rubik Scribble` with `skewX(-18deg -> +6deg -> 0)` + overshoot + glow!
+    /// Faithful 1:1 recreation of the HTML intro animation with solid pure `#FFFFFF` ghost + dark eyes + Gaussian halo.
     fn draw_intro_splash(&mut self, ctx: &Context, full_rect: Rect) {
         if self.intro_dismissed {
             return;
@@ -767,7 +787,6 @@ impl VeilLauncherApp {
                 let (_, painter) = ui.allocate_painter(full_rect.size(), Sense::click());
                 let a8 = (master_alpha * 255.0) as u8;
 
-                // Smooth radial-gradient(#262628 0%, #0d0d0e 65%) mesh (32-segment fan, no rings!)
                 painter.rect_filled(
                     full_rect,
                     0.0,
@@ -795,7 +814,6 @@ impl VeilLauncherApp {
                     painter.add(bg_mesh);
                 }
 
-                // Measure full "VEIL RUST" width in RubikScribble
                 let title_font = FontId::new(76.0, FontFamily::Name("RubikScribble".into()));
                 let chars: Vec<char> = "VEIL RUST".chars().collect();
                 let mut advances = Vec::with_capacity(chars.len());
@@ -815,61 +833,54 @@ impl VeilLauncherApp {
                     total_text_w += adv;
                 }
 
-                // Stage expansion at t >= 1.5s: cubic-bezier(0.65, 0.0, 0.25, 1.0) over 1.1s
                 let show_u = ((t - 1.5) / 1.1).clamp(0.0, 1.0);
                 let show_ease = cubic_bezier_1d(0.65, 0.0, 0.25, 1.0, show_u);
-                let margin_left = 26.0 * cubic_bezier_1d(0.25, 0.1, 0.25, 1.0, ((t - 1.5) / 0.9).clamp(0.0, 1.0));
+                let margin_left = 26.0
+                    * cubic_bezier_1d(0.25, 0.1, 0.25, 1.0, ((t - 1.5) / 0.9).clamp(0.0, 1.0));
                 let revealed_text_w = total_text_w * show_ease;
 
-                // Logo appear: 0.1s..1.0s, cubic-bezier(0.2, 0.8, 0.2, 1.0)
                 let in_u = ((t - 0.1) / 0.9).clamp(0.0, 1.0);
                 let in_ease = cubic_bezier_1d(0.2, 0.8, 0.2, 1.0, in_u);
                 let logo_scale = 0.6 + 0.4 * in_ease;
                 let base_logo_w = 132.0;
-                let base_logo_h = 158.4; // 100:120 aspect
+                let base_logo_h = 158.4;
                 let stage_w = base_logo_w + margin_left + revealed_text_w;
 
                 let center = full_rect.center();
                 let stage_left = center.x - stage_w * 0.5;
                 let logo_center = pos2(stage_left + base_logo_w * 0.5, center.y);
 
-                // Ghost texture includes 42px padding around 200x240 body (total 284x324)
-                let draw_w = base_logo_w * logo_scale * (284.0 / 200.0);
-                let draw_h = base_logo_h * logo_scale * (324.0 / 240.0);
+                // Ghost textures have 90px padding around 200x240 body (total 380x420)
+                let draw_w = base_logo_w * logo_scale * (380.0 / 200.0);
+                let draw_h = base_logo_h * logo_scale * (420.0 / 240.0);
                 let ghost_rect = Rect::from_center_size(logo_center, vec2(draw_w, draw_h));
                 let uv_full = Rect::from_min_max(pos2(0.0, 0.0), pos2(1.0, 1.0));
 
-                // 1) Outer Gaussian glow at t >= 1.0s (with 0.6s pulse)
+                // 1) Calibrated outer/inner Gaussian drop-shadow halo at t >= 1.0s
                 if t >= 1.0 {
-                    let glow_in = ((t - 1.0) / 0.25).clamp(0.0, 1.0);
+                    let glow_in = ((t - 1.0) / 0.22).clamp(0.0, 1.0);
                     let pulse = if t < 1.6 {
                         ((t - 1.0) / 0.6 * std::f32::consts::PI).sin()
                     } else {
                         0.0
                     };
-                    let ga1 = (master_alpha * glow_in * (0.65 + 0.35 * pulse) * 235.0) as u8;
-                    let ga2 = (master_alpha * glow_in * (0.45 + 0.30 * pulse) * 185.0) as u8;
+                    let halo_a = (master_alpha * glow_in * (0.85 + 0.15 * pulse) * 255.0)
+                        .clamp(0.0, 255.0) as u8;
                     painter.image(
-                        self.intro_ghost_blur.id(),
-                        Rect::from_center_size(logo_center, vec2(draw_w * 1.18, draw_h * 1.18)),
-                        uv_full,
-                        Color32::from_rgba_unmultiplied(255, 255, 255, ga2),
-                    );
-                    painter.image(
-                        self.intro_ghost_blur.id(),
+                        self.intro_ghost_glow_halo.id(),
                         ghost_rect,
                         uv_full,
-                        Color32::from_rgba_unmultiplied(255, 255, 255, ga1),
+                        Color32::from_rgba_unmultiplied(255, 255, 255, halo_a),
                     );
                 }
 
-                // 2) Blur-to-sharp ghost transition (0.1s..1.0s)
-                let sharp_t = in_u.powf(1.4);
+                // 2) Crisp pure #FFFFFF ghost body on top (eyes stay dark charcoal!)
+                let sharp_t = in_u.powf(1.3);
                 let blur_only_a = (master_alpha * in_u * (1.0 - sharp_t) * 255.0) as u8;
                 let sharp_a = (master_alpha * in_u * sharp_t * 255.0) as u8;
                 if blur_only_a > 0 {
                     painter.image(
-                        self.intro_ghost_blur.id(),
+                        self.intro_ghost_appear_blur.id(),
                         ghost_rect,
                         uv_full,
                         Color32::from_rgba_unmultiplied(255, 255, 255, blur_only_a),
@@ -898,12 +909,10 @@ impl VeilLauncherApp {
 
                     for (i, &ch) in chars.iter().enumerate() {
                         let adv = advances[i];
-                        // animation-delay: i * 0.07s + 0.35s after .show (1.5s) => 1.85s + i * 0.07s
                         let start_t = 1.85 + (i as f32) * 0.07;
                         let u = ((t - start_t) / 0.60).clamp(0.0, 1.0);
 
                         if u > 0.0 && ch != ' ' {
-                            // Keyframes: 0% (-40px, skew -18deg, alpha 0) -> 60% (+4px, skew +6deg, alpha 1) -> 100% (0, 0, 1)
                             let (tx, skew_deg, alpha_f) = if u < 0.6 {
                                 let k = cubic_bezier_1d(0.2, 0.9, 0.3, 1.0, u / 0.6);
                                 (-40.0 + 44.0 * k, -18.0 + 24.0 * k, k)
@@ -917,7 +926,6 @@ impl VeilLauncherApp {
                             let glow_a = (master_alpha * alpha_f * 58.0) as u8;
                             let shear = skew_deg.to_radians().tan();
 
-                            // Layout glyph into an egui TextShape, convert to Mesh or shear vertices!
                             let galley = tp.layout_no_wrap(
                                 ch.to_string(),
                                 title_font.clone(),
@@ -925,7 +933,6 @@ impl VeilLauncherApp {
                             );
                             let base_pos = pos2(x_cur + tx, title_y - galley.size().y * 0.5);
 
-                            // Tessellate text into triangles and apply exact CSS skewX() vertex shear!
                             let mut shapes_to_shear = Vec::with_capacity(5);
                             let glow_galley = tp.layout_no_wrap(
                                 ch.to_string(),
@@ -965,7 +972,6 @@ impl VeilLauncherApp {
                         x_cur += adv;
                     }
 
-                    // Subtitle: delay 1.3s after 1.5s => 2.8s, duration 0.8s
                     if t > 2.80 {
                         let su = ((t - 2.80) / 0.80).clamp(0.0, 1.0);
                         let se = 1.0 - (1.0 - su).powi(3);
@@ -1006,305 +1012,65 @@ impl VeilLauncherApp {
         }
     }
 
-    fn draw_sidebar(&mut self, ui: &mut Ui, rect: Rect, screen_rect: Rect, pal: &Palette) {
-        self.draw_frosted_panel(
-            ui.painter(),
-            rect,
-            0.0,
-            screen_rect,
-            pal.glass_tint,
-            Color32::TRANSPARENT,
+    fn refresh_icons_for_ppp(&mut self, ctx: &Context) {
+        let ppp = ctx.pixels_per_point().max(1.0);
+        if (ppp - self.icons_ppp).abs() < 0.01 {
+            return;
+        }
+        self.icons_ppp = ppp;
+        let logo_px = (28.0 * ppp).round() as u32;
+        let ic_px = (19.0 * ppp).round() as u32;
+        let gear_px = (20.0 * ppp).round() as u32;
+
+        self.logo_tex = ctx.load_texture(
+            "veil_logo",
+            rasterize_svg_exact(SVG_SIDEBAR_GHOST, logo_px, logo_px),
+            TextureOptions::LINEAR,
         );
-        ui.painter().line_segment(
-            [rect.right_top(), rect.right_bottom()],
-            Stroke::new(1.0_f32, pal.glass_border),
+        self.icon_cart = ctx.load_texture(
+            "ic_cart",
+            rasterize_svg_exact(SVG_CART, ic_px, ic_px),
+            TextureOptions::LINEAR,
         );
-
-        let t = texts(self.lang());
-        let hover_bg = pal.ctrl_hover;
-        let uv = Rect::from_min_max(pos2(0.0, 0.0), pos2(1.0, 1.0));
-
-        let mut child =
-            ui.new_child(egui::UiBuilder::new().max_rect(rect.shrink2(vec2(0.0, 22.0))));
-        child.with_layout(Layout::top_down(Align::Center), |ui| {
-            let logo_tex = self.logo_tex.clone();
-            let home_resp = Self::icon_button(
-                ui,
-                vec2(40.0, 40.0),
-                11.0,
-                hover_bg,
-                t.home_title,
-                |p, r, h| {
-                    let img_r = Rect::from_center_size(r.center(), vec2(26.0, 26.0));
-                    let c = if h { pal.text_primary } else { pal.text_secondary };
-                    if let Some(tex) = &logo_tex {
-                        p.image(tex.id(), img_r, uv, c);
-                    }
-                },
-            );
-            if home_resp.clicked() && self.settings_open {
-                self.cancel_settings();
-            }
-
-            let avail_h = ui.available_height();
-            let center_block_h = 40.0 * 4.0 + 6.0 * 3.0 + 18.0;
-            let top_pad = ((avail_h - center_block_h - 40.0) * 0.5).max(12.0);
-            ui.add_space(top_pad);
-
-            let ic_cart = self.icon_cart.id();
-            if Self::icon_button(ui, vec2(40.0, 40.0), 11.0, hover_bg, t.shop_title, |p, r, h| {
-                let c = if h { pal.text_primary } else { pal.text_secondary };
-                p.image(ic_cart, Rect::from_center_size(r.center(), vec2(18.5, 18.5)), uv, c);
-            })
-            .clicked()
-            {
-                open_url("https://veilrust.gamestores.app/");
-            }
-
-            ui.add_space(7.0);
-            let div_y = ui.cursor().top();
-            ui.painter().line_segment(
-                [
-                    pos2(rect.center().x - 10.0, div_y),
-                    pos2(rect.center().x + 10.0, div_y),
-                ],
-                Stroke::new(1.0_f32, pal.glass_border),
-            );
-            ui.add_space(7.0);
-
-            let ic_tg = self.icon_tg.id();
-            if Self::icon_button(ui, vec2(40.0, 40.0), 11.0, hover_bg, "Telegram", |p, r, h| {
-                let c = if h { pal.text_primary } else { pal.text_secondary };
-                p.image(ic_tg, Rect::from_center_size(r.center(), vec2(18.5, 18.5)), uv, c);
-            })
-            .clicked()
-            {
-                open_url("https://t.me/VEILRUST");
-            }
-            ui.add_space(4.0);
-
-            let ic_vk = self.icon_vk.id();
-            if Self::icon_button(ui, vec2(40.0, 40.0), 11.0, hover_bg, t.vk_title, |p, r, h| {
-                let c = if h { pal.text_primary } else { pal.text_secondary };
-                p.image(ic_vk, Rect::from_center_size(r.center(), vec2(18.5, 18.5)), uv, c);
-            })
-            .clicked()
-            {
-                open_url("https://vk.com/veilrust");
-            }
-            ui.add_space(4.0);
-
-            let ic_dc = self.icon_dc.id();
-            if Self::icon_button(ui, vec2(40.0, 40.0), 11.0, hover_bg, "Discord", |p, r, h| {
-                let c = if h { pal.text_primary } else { pal.text_secondary };
-                p.image(ic_dc, Rect::from_center_size(r.center(), vec2(19.0, 19.0)), uv, c);
-            })
-            .clicked()
-            {
-                open_url("https://discord.com/invite/7yXJw6WtF3");
-            }
-
-            let rem = (ui.available_height() - 40.0).max(8.0);
-            ui.add_space(rem);
-
-            let ic_gear = self.icon_gear.id();
-            if Self::icon_button(
-                ui,
-                vec2(40.0, 40.0),
-                11.0,
-                hover_bg,
-                t.settings_title,
-                |p, r, h| {
-                    let c = if h { pal.text_primary } else { pal.text_secondary };
-                    p.image(ic_gear, Rect::from_center_size(r.center(), vec2(19.5, 19.5)), uv, c);
-                },
-            )
-            .clicked()
-            {
-                self.open_settings();
-            }
-        });
+        self.icon_tg = ctx.load_texture(
+            "ic_tg",
+            rasterize_svg_exact(SVG_TELEGRAM, ic_px, ic_px),
+            TextureOptions::LINEAR,
+        );
+        self.icon_vk = ctx.load_texture(
+            "ic_vk",
+            rasterize_svg_exact(SVG_VK, ic_px, ic_px),
+            TextureOptions::LINEAR,
+        );
+        self.icon_dc = ctx.load_texture(
+            "ic_dc",
+            rasterize_svg_exact(SVG_DISCORD, ic_px, ic_px),
+            TextureOptions::LINEAR,
+        );
+        self.icon_gear = ctx.load_texture(
+            "ic_gear",
+            rasterize_svg_exact(SVG_GEAR, gear_px, gear_px),
+            TextureOptions::LINEAR,
+        );
     }
 
-    fn draw_top_bar(&mut self, ui: &mut Ui, ctx: &Context, screen_rect: Rect, pal: &Palette) {
+    fn snap_rect_to_pixels(center: Pos2, size_pts: f32, ppp: f32) -> Rect {
+        let px_size = (size_pts * ppp).round();
+        let pt_size = px_size / ppp;
+        let x0 = ((center.x - pt_size * 0.5) * ppp).round() / ppp;
+        let y0 = ((center.y - pt_size * 0.5) * ppp).round() / ppp;
+        Rect::from_min_size(pos2(x0, y0), vec2(pt_size, pt_size))
+    }
+
+    /// Draws the `— ▢ ×` window controls inside `win_cap_rect`.
+    fn draw_window_controls_in_rect(
+        &self,
+        ui: &mut Ui,
+        ctx: &Context,
+        win_cap_rect: Rect,
+        pal: &Palette,
+    ) {
         let t = texts(self.lang());
-        let bar_h = 34.0;
-        let (bar_rect, _) =
-            ui.allocate_exact_size(vec2(ui.available_width(), bar_h), Sense::hover());
-
-        let win_cap_w = 96.0;
-        let bg_cap_w = 66.0;
-        let win_cap_rect = Rect::from_min_size(
-            pos2(bar_rect.right() - win_cap_w, bar_rect.top()),
-            vec2(win_cap_w, bar_h),
-        );
-        let bg_cap_rect = Rect::from_min_size(
-            pos2(win_cap_rect.left() - 8.0 - bg_cap_w, bar_rect.top()),
-            vec2(bg_cap_w, bar_h),
-        );
-
-        let mut drag_left = bar_rect.left();
-        if self.upd_banner_visible {
-            let btn_txt = if self.upd_installing {
-                if let Some(pct) = self.upd_pct {
-                    format!("{}%", pct)
-                } else {
-                    t.updating_btn.to_string()
-                }
-            } else {
-                t.update_now_btn.to_string()
-            };
-
-            let text_galley = ui.painter().layout_no_wrap(
-                self.upd_banner_text.clone(),
-                FontId::new(11.5, FontFamily::Proportional),
-                pal.text_primary,
-            );
-            let extra_btn_w = if self.upd_has_update { 76.0 } else { 0.0 };
-            let banner_w = (text_galley.size().x + 54.0 + extra_btn_w)
-                .min(bg_cap_rect.left() - bar_rect.left() - 12.0);
-            let banner_rect = Rect::from_min_size(bar_rect.left_top(), vec2(banner_w, bar_h));
-            drag_left = banner_rect.right() + 8.0;
-
-            self.draw_frosted_panel(
-                ui.painter(),
-                banner_rect,
-                10.0,
-                screen_rect,
-                pal.ctrl_tint,
-                pal.ctrl_border,
-            );
-
-            let mut b_ui =
-                ui.new_child(egui::UiBuilder::new().max_rect(banner_rect.shrink2(vec2(10.0, 3.0))));
-            b_ui.with_layout(Layout::left_to_right(Align::Center), |ui| {
-                let (dot_r, _) = ui.allocate_exact_size(vec2(7.0, 7.0), Sense::hover());
-                let dot_c = if self.upd_checking {
-                    pal.text_muted
-                } else {
-                    pal.emerald
-                };
-                ui.painter().circle_filled(dot_r.center(), 3.2, dot_c);
-                ui.add_space(4.0);
-                ui.add(
-                    egui::Label::new(
-                        egui::RichText::new(&self.upd_banner_text)
-                            .size(11.5)
-                            .color(pal.text_primary),
-                    )
-                    .truncate(),
-                );
-
-                if self.upd_has_update {
-                    ui.add_space(4.0);
-                    let (ub_r, ub_resp) =
-                        ui.allocate_exact_size(vec2(68.0, 22.0), Sense::click());
-                    if ub_resp.hovered() && !self.upd_installing {
-                        ui.ctx().set_cursor_icon(CursorIcon::PointingHand);
-                    }
-                    let bg = if ub_resp.hovered() && !self.upd_installing {
-                        Color32::from_rgb(52, 211, 153)
-                    } else {
-                        Color32::from_rgb(16, 185, 129)
-                    };
-                    ui.painter().rect_filled(ub_r, 6.0, bg);
-                    ui.painter().text(
-                        ub_r.center(),
-                        Align2::CENTER_CENTER,
-                        &btn_txt,
-                        FontId::new(11.0, FontFamily::Name("InterBold".into())),
-                        Color32::WHITE,
-                    );
-                    if ub_resp.clicked() && !self.upd_installing {
-                        if let Some(url) = self.upd_download_url.clone() {
-                            self.upd_installing = true;
-                            self.upd_pct = Some(0);
-                            spawn_install_launcher_update(self.tx.clone(), ctx.clone(), url);
-                        }
-                    }
-                }
-
-                ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                    if Self::icon_button(ui, vec2(22.0, 22.0), 6.0, pal.ctrl_hover, "", |p, r, _| {
-                        icons::draw_close(p, r.center(), 10.0, pal.text_secondary);
-                    })
-                    .clicked()
-                    {
-                        self.upd_banner_visible = false;
-                    }
-                });
-            });
-        }
-
-        let drag_rect = Rect::from_min_max(
-            pos2(drag_left, bar_rect.top()),
-            pos2(bg_cap_rect.left() - 4.0, bar_rect.bottom()),
-        );
-        if drag_rect.width() > 8.0 {
-            let drag_resp = ui.interact(drag_rect, Id::new("top_drag_zone"), Sense::click_and_drag());
-            if drag_resp.drag_started_by(egui::PointerButton::Primary) {
-                ctx.send_viewport_cmd(ViewportCommand::StartDrag);
-            }
-            if drag_resp.double_clicked() {
-                let is_max = ctx.input(|i| i.viewport().maximized.unwrap_or(false));
-                ctx.send_viewport_cmd(ViewportCommand::Maximized(!is_max));
-            }
-        }
-
-        // Frosted Capsule 1: < >
-        self.draw_frosted_panel(
-            ui.painter(),
-            bg_cap_rect,
-            10.0,
-            screen_rect,
-            pal.ctrl_tint,
-            pal.ctrl_border,
-        );
-        let mut bg_ui = ui.new_child(egui::UiBuilder::new().max_rect(bg_cap_rect.shrink(3.0)));
-        bg_ui.with_layout(Layout::left_to_right(Align::Center), |ui| {
-            ui.spacing_mut().item_spacing.x = 0.0;
-            if Self::icon_button(
-                ui,
-                vec2(30.0, 28.0),
-                7.0,
-                pal.ctrl_hover,
-                t.prev_bg_title,
-                |p, r, h| {
-                    let c = if h { pal.text_primary } else { pal.text_secondary };
-                    icons::draw_chevron_left(p, r.center(), 11.0, c);
-                },
-            )
-            .clicked()
-            {
-                let prev = (self.curr_slide + self.wallpapers.len() - 1) % self.wallpapers.len();
-                self.switch_slide(prev);
-            }
-            if Self::icon_button(
-                ui,
-                vec2(30.0, 28.0),
-                7.0,
-                pal.ctrl_hover,
-                t.next_bg_title,
-                |p, r, h| {
-                    let c = if h { pal.text_primary } else { pal.text_secondary };
-                    icons::draw_chevron_right(p, r.center(), 11.0, c);
-                },
-            )
-            .clicked()
-            {
-                self.switch_slide(self.curr_slide + 1);
-            }
-        });
-
-        // Frosted Capsule 2: — ▢ ×
-        self.draw_frosted_panel(
-            ui.painter(),
-            win_cap_rect,
-            10.0,
-            screen_rect,
-            pal.ctrl_tint,
-            pal.ctrl_border,
-        );
         let mut wc_ui = ui.new_child(egui::UiBuilder::new().max_rect(win_cap_rect.shrink(3.0)));
         wc_ui.with_layout(Layout::left_to_right(Align::Center), |ui| {
             ui.spacing_mut().item_spacing.x = 0.0;
@@ -1368,21 +1134,273 @@ impl VeilLauncherApp {
         });
     }
 
+    fn draw_sidebar(&mut self, ui: &mut Ui, rect: Rect, screen_rect: Rect, pal: &Palette) {
+        self.draw_frosted_panel(ui.painter(), rect, 0.0, screen_rect, pal.glass_tint);
+
+        let t = texts(self.lang());
+        let hover_bg = pal.ctrl_hover;
+        let uv = Rect::from_min_max(pos2(0.0, 0.0), pos2(1.0, 1.0));
+        let ppp = ui.ctx().pixels_per_point().max(1.0);
+
+        let mut child =
+            ui.new_child(egui::UiBuilder::new().max_rect(rect.shrink2(vec2(0.0, 22.0))));
+        child.with_layout(Layout::top_down(Align::Center), |ui| {
+            let logo_id = self.logo_tex.id();
+            let home_resp = Self::icon_button(
+                ui,
+                vec2(40.0, 40.0),
+                11.0,
+                hover_bg,
+                "",
+                |p, r, h| {
+                    let img_r = Self::snap_rect_to_pixels(r.center(), 28.0, ppp);
+                    let c = if h { pal.text_primary } else { pal.text_secondary };
+                    p.image(logo_id, img_r, uv, c);
+                },
+            );
+            if home_resp.clicked() {
+                self.register_logo_click();
+            }
+
+            let avail_h = ui.available_height();
+            let center_block_h = 40.0 * 4.0 + 6.0 * 3.0 + 12.0;
+            let top_pad = ((avail_h - center_block_h - 40.0) * 0.5).max(12.0);
+            ui.add_space(top_pad);
+
+            let ic_cart = self.icon_cart.id();
+            if Self::icon_button(ui, vec2(40.0, 40.0), 11.0, hover_bg, t.shop_title, |p, r, h| {
+                let c = if h { pal.text_primary } else { pal.text_secondary };
+                p.image(ic_cart, Self::snap_rect_to_pixels(r.center(), 19.0, ppp), uv, c);
+            })
+            .clicked()
+            {
+                open_url("https://veilrust.gamestores.app/");
+            }
+
+            ui.add_space(10.0);
+
+            let ic_tg = self.icon_tg.id();
+            if Self::icon_button(ui, vec2(40.0, 40.0), 11.0, hover_bg, "Telegram", |p, r, h| {
+                let c = if h { pal.text_primary } else { pal.text_secondary };
+                p.image(ic_tg, Self::snap_rect_to_pixels(r.center(), 19.0, ppp), uv, c);
+            })
+            .clicked()
+            {
+                open_url("https://t.me/VEILRUST");
+            }
+            ui.add_space(4.0);
+
+            let ic_vk = self.icon_vk.id();
+            if Self::icon_button(ui, vec2(40.0, 40.0), 11.0, hover_bg, t.vk_title, |p, r, h| {
+                let c = if h { pal.text_primary } else { pal.text_secondary };
+                p.image(ic_vk, Self::snap_rect_to_pixels(r.center(), 19.0, ppp), uv, c);
+            })
+            .clicked()
+            {
+                open_url("https://vk.com/veilrust");
+            }
+            ui.add_space(4.0);
+
+            let ic_dc = self.icon_dc.id();
+            if Self::icon_button(ui, vec2(40.0, 40.0), 11.0, hover_bg, "Discord", |p, r, h| {
+                let c = if h { pal.text_primary } else { pal.text_secondary };
+                p.image(ic_dc, Self::snap_rect_to_pixels(r.center(), 19.0, ppp), uv, c);
+            })
+            .clicked()
+            {
+                open_url("https://discord.com/invite/7yXJw6WtF3");
+            }
+
+            let rem = (ui.available_height() - 40.0).max(8.0);
+            ui.add_space(rem);
+
+            let ic_gear = self.icon_gear.id();
+            if Self::icon_button(
+                ui,
+                vec2(40.0, 40.0),
+                11.0,
+                hover_bg,
+                t.settings_title,
+                |p, r, h| {
+                    let c = if h { pal.text_primary } else { pal.text_secondary };
+                    p.image(ic_gear, Self::snap_rect_to_pixels(r.center(), 20.0, ppp), uv, c);
+                },
+            )
+            .clicked()
+            {
+                self.open_settings();
+            }
+        });
+    }
+
+    fn draw_top_bar(&mut self, ui: &mut Ui, ctx: &Context, screen_rect: Rect, pal: &Palette) {
+        let t = texts(self.lang());
+        let bar_h = 34.0;
+        let (bar_rect, _) =
+            ui.allocate_exact_size(vec2(ui.available_width(), bar_h), Sense::hover());
+
+        let win_cap_w = 96.0;
+        let bg_cap_w = 66.0;
+        let win_cap_rect = Rect::from_min_size(
+            pos2(bar_rect.right() - win_cap_w, bar_rect.top()),
+            vec2(win_cap_w, bar_h),
+        );
+        let bg_cap_rect = Rect::from_min_size(
+            pos2(win_cap_rect.left() - 8.0 - bg_cap_w, bar_rect.top()),
+            vec2(bg_cap_w, bar_h),
+        );
+
+        let mut drag_left = bar_rect.left();
+        if self.upd_banner_visible {
+            let btn_txt = if self.upd_installing {
+                if let Some(pct) = self.upd_pct {
+                    format!("{}%", pct)
+                } else {
+                    t.updating_btn.to_string()
+                }
+            } else {
+                t.update_now_btn.to_string()
+            };
+
+            let text_galley = ui.painter().layout_no_wrap(
+                self.upd_banner_text.clone(),
+                FontId::new(11.5, FontFamily::Proportional),
+                pal.text_primary,
+            );
+            let extra_btn_w = if self.upd_has_update { 84.0 } else { 0.0 };
+            let banner_w = (text_galley.size().x + 56.0 + extra_btn_w)
+                .min(bg_cap_rect.left() - bar_rect.left() - 12.0);
+            let banner_rect = Rect::from_min_size(bar_rect.left_top(), vec2(banner_w, bar_h));
+            drag_left = banner_rect.right() + 8.0;
+
+            self.draw_frosted_panel(ui.painter(), banner_rect, 10.0, screen_rect, pal.ctrl_tint);
+
+            let mut b_ui =
+                ui.new_child(egui::UiBuilder::new().max_rect(banner_rect.shrink2(vec2(10.0, 3.0))));
+            b_ui.with_layout(Layout::left_to_right(Align::Center), |ui| {
+                let (dot_r, _) = ui.allocate_exact_size(vec2(7.0, 7.0), Sense::hover());
+                let dot_c = if self.upd_checking {
+                    pal.text_muted
+                } else {
+                    pal.emerald
+                };
+                ui.painter().circle_filled(dot_r.center(), 3.2, dot_c);
+                ui.add_space(4.0);
+                ui.add(
+                    egui::Label::new(
+                        egui::RichText::new(&self.upd_banner_text)
+                            .size(11.5)
+                            .color(pal.text_primary),
+                    )
+                    .truncate(),
+                );
+
+                if self.upd_has_update {
+                    ui.add_space(4.0);
+                    let (ub_r, ub_resp) =
+                        ui.allocate_exact_size(vec2(74.0, 22.0), Sense::click());
+                    if ub_resp.hovered() && !self.upd_installing {
+                        ui.ctx().set_cursor_icon(CursorIcon::PointingHand);
+                    }
+                    let bg = if ub_resp.hovered() && !self.upd_installing {
+                        Color32::from_rgb(52, 211, 153)
+                    } else {
+                        Color32::from_rgb(16, 185, 129)
+                    };
+                    ui.painter().rect_filled(ub_r, 6.0, bg);
+                    ui.painter().text(
+                        ub_r.center(),
+                        Align2::CENTER_CENTER,
+                        &btn_txt,
+                        FontId::new(11.0, FontFamily::Name("InterBold".into())),
+                        Color32::WHITE,
+                    );
+                    if ub_resp.clicked() && !self.upd_installing {
+                        if let Some(url) = self.upd_download_url.clone() {
+                            self.upd_installing = true;
+                            self.upd_pct = Some(0);
+                            spawn_install_launcher_update(self.tx.clone(), ctx.clone(), url);
+                        }
+                    }
+                }
+
+                ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                    if Self::icon_button(ui, vec2(22.0, 22.0), 6.0, pal.ctrl_hover, "", |p, r, _| {
+                        icons::draw_close(p, r.center(), 10.0, pal.text_secondary);
+                    })
+                    .clicked()
+                    {
+                        self.upd_banner_visible = false;
+                    }
+                });
+            });
+        }
+
+        let drag_rect = Rect::from_min_max(
+            pos2(drag_left, bar_rect.top()),
+            pos2(bg_cap_rect.left() - 4.0, bar_rect.bottom()),
+        );
+        if drag_rect.width() > 8.0 {
+            let drag_resp = ui.interact(drag_rect, Id::new("top_drag_zone"), Sense::click_and_drag());
+            if drag_resp.drag_started_by(egui::PointerButton::Primary) {
+                ctx.send_viewport_cmd(ViewportCommand::StartDrag);
+            }
+            if drag_resp.double_clicked() {
+                let is_max = ctx.input(|i| i.viewport().maximized.unwrap_or(false));
+                ctx.send_viewport_cmd(ViewportCommand::Maximized(!is_max));
+            }
+        }
+
+        // Frosted Capsule 1: < >
+        self.draw_frosted_panel(ui.painter(), bg_cap_rect, 10.0, screen_rect, pal.ctrl_tint);
+        let mut bg_ui = ui.new_child(egui::UiBuilder::new().max_rect(bg_cap_rect.shrink(3.0)));
+        bg_ui.with_layout(Layout::left_to_right(Align::Center), |ui| {
+            ui.spacing_mut().item_spacing.x = 0.0;
+            if Self::icon_button(
+                ui,
+                vec2(30.0, 28.0),
+                7.0,
+                pal.ctrl_hover,
+                t.prev_bg_title,
+                |p, r, h| {
+                    let c = if h { pal.text_primary } else { pal.text_secondary };
+                    icons::draw_chevron_left(p, r.center(), 11.0, c);
+                },
+            )
+            .clicked()
+            {
+                let prev = (self.curr_slide + self.wallpapers.len() - 1) % self.wallpapers.len();
+                self.switch_slide(prev);
+            }
+            if Self::icon_button(
+                ui,
+                vec2(30.0, 28.0),
+                7.0,
+                pal.ctrl_hover,
+                t.next_bg_title,
+                |p, r, h| {
+                    let c = if h { pal.text_primary } else { pal.text_secondary };
+                    icons::draw_chevron_right(p, r.center(), 11.0, c);
+                },
+            )
+            .clicked()
+            {
+                self.switch_slide(self.curr_slide + 1);
+            }
+        });
+
+        // Frosted Capsule 2: — ▢ ×
+        self.draw_frosted_panel(ui.painter(), win_cap_rect, 10.0, screen_rect, pal.ctrl_tint);
+        self.draw_window_controls_in_rect(ui, ctx, win_cap_rect, pal);
+    }
+
     fn draw_hero(&mut self, ui: &mut Ui, ctx: &Context, screen_rect: Rect, pal: &Palette) {
         let t = texts(self.lang());
 
-        // Frosted DEVBLOG 282 badge
         let badge_w = 112.0;
         let badge_h = 24.0;
         let (badge_rect, _) = ui.allocate_exact_size(vec2(badge_w, badge_h), Sense::hover());
-        self.draw_frosted_panel(
-            ui.painter(),
-            badge_rect,
-            12.0,
-            screen_rect,
-            pal.ctrl_tint,
-            pal.ctrl_border,
-        );
+        self.draw_frosted_panel(ui.painter(), badge_rect, 12.0, screen_rect, pal.ctrl_tint);
         ui.painter().circle_filled(
             pos2(badge_rect.left() + 13.0, badge_rect.center().y),
             3.2,
@@ -1399,10 +1417,15 @@ impl VeilLauncherApp {
         ui.add_space(8.0);
 
         let title_font = FontId::new(62.0, FontFamily::Name("InterExtraBold".into()));
+        let title_galley = ui.painter().layout_no_wrap(
+            "VEIL RUST".to_string(),
+            title_font.clone(),
+            Color32::WHITE,
+        );
         let (title_rect, title_resp) =
-            ui.allocate_exact_size(vec2(420.0, 68.0), Sense::click_and_drag());
-        if title_resp.drag_started_by(egui::PointerButton::Primary) {
-            ctx.send_viewport_cmd(ViewportCommand::StartDrag);
+            ui.allocate_exact_size(vec2(title_galley.size().x + 8.0, 68.0), Sense::click());
+        if title_resp.clicked() {
+            self.register_logo_click();
         }
         ui.painter().text(
             title_rect.left_center() + vec2(0.0, 3.0),
@@ -1494,14 +1517,7 @@ impl VeilLauncherApp {
             if ver_resp.hovered() && !self.is_verifying {
                 ui.ctx().set_cursor_icon(CursorIcon::PointingHand);
             }
-            self.draw_frosted_panel(
-                ui.painter(),
-                ver_rect,
-                10.0,
-                screen_rect,
-                pal.ctrl_tint,
-                pal.ctrl_border,
-            );
+            self.draw_frosted_panel(ui.painter(), ver_rect, 10.0, screen_rect, pal.ctrl_tint);
             if ver_resp.hovered() && !self.is_verifying {
                 ui.painter().rect_filled(ver_rect, 10.0, pal.ctrl_hover);
             }
@@ -1537,16 +1553,9 @@ impl VeilLauncherApp {
                     FontId::new(12.0, FontFamily::Proportional),
                     pal.text_primary,
                 );
-                let pill_w = name_g.size().x + cnt_g.size().x + 54.0;
+                let pill_w = name_g.size().x + cnt_g.size().x + 46.0;
                 let (pill_r, _) = ui.allocate_exact_size(vec2(pill_w, 44.0), Sense::hover());
-                self.draw_frosted_panel(
-                    ui.painter(),
-                    pill_r,
-                    10.0,
-                    screen_rect,
-                    pal.ctrl_tint,
-                    pal.ctrl_border,
-                );
+                self.draw_frosted_panel(ui.painter(), pill_r, 10.0, screen_rect, pal.ctrl_tint);
 
                 let mut x = pill_r.left() + 15.0;
                 let cy = pill_r.center().y;
@@ -1564,12 +1573,7 @@ impl VeilLauncherApp {
                     Color32::from_rgb(113, 113, 122)
                 };
                 ui.painter().circle_filled(pos2(x, cy), 3.2, dot_c);
-                x += 10.0;
-                ui.painter().line_segment(
-                    [pos2(x, cy - 6.0), pos2(x, cy + 6.0)],
-                    Stroke::new(1.0_f32, pal.glass_border),
-                );
-                x += 10.0;
+                x += 11.0;
                 ui.painter().text(
                     pos2(x, cy),
                     Align2::LEFT_CENTER,
@@ -1587,14 +1591,7 @@ impl VeilLauncherApp {
 
         let status_h = 92.0;
         let (card1_rect, _) = ui.allocate_exact_size(vec2(w, status_h), Sense::hover());
-        self.draw_frosted_panel(
-            ui.painter(),
-            card1_rect,
-            14.0,
-            screen_rect,
-            pal.glass_tint,
-            pal.glass_border,
-        );
+        self.draw_frosted_panel(ui.painter(), card1_rect, 14.0, screen_rect, pal.glass_tint);
 
         let inner1 = card1_rect.shrink2(vec2(20.0, 14.0));
         let (title_str, sub_str, pct_val, speed_opt, active_step, all_done) = match self.status_mode
@@ -1693,13 +1690,6 @@ impl VeilLauncherApp {
             FontId::new(12.0, FontFamily::Proportional),
             pal.text_subtle,
         );
-        ui.painter().text(
-            pos2(dot_x + 10.0, row1_y),
-            Align2::LEFT_CENTER,
-            &sub_str,
-            FontId::new(12.0, FontFamily::Proportional),
-            pal.text_muted,
-        );
 
         let pct_str = format!("{}%", pct_val);
         let pct_g = ui.painter().layout_no_wrap(
@@ -1714,15 +1704,34 @@ impl VeilLauncherApp {
             FontId::new(13.5, FontFamily::Name("InterBold".into())),
             pal.text_primary,
         );
+        let mut right_limit = inner1.right() - pct_g.size().x - 12.0;
         if let Some(spd_txt) = speed_opt {
+            let spd_g = ui.painter().layout_no_wrap(
+                spd_txt.clone(),
+                FontId::new(12.0, FontFamily::Proportional),
+                pal.text_muted,
+            );
             ui.painter().text(
-                pos2(inner1.right() - pct_g.size().x - 12.0, row1_y),
+                pos2(right_limit, row1_y),
                 Align2::RIGHT_CENTER,
                 &spd_txt,
                 FontId::new(12.0, FontFamily::Proportional),
                 pal.text_muted,
             );
+            right_limit -= spd_g.size().x + 12.0;
         }
+
+        let sub_clip = ui.painter().with_clip_rect(Rect::from_min_max(
+            pos2(dot_x + 8.0, inner1.top()),
+            pos2(right_limit.max(dot_x + 20.0), inner1.top() + 22.0),
+        ));
+        sub_clip.text(
+            pos2(dot_x + 10.0, row1_y),
+            Align2::LEFT_CENTER,
+            &sub_str,
+            FontId::new(12.0, FontFamily::Proportional),
+            pal.text_muted,
+        );
 
         let bar_y = inner1.top() + 31.0;
         let bar_rect = Rect::from_min_size(pos2(inner1.left(), bar_y), vec2(inner1.width(), 3.2));
@@ -1766,7 +1775,11 @@ impl VeilLauncherApp {
             } else {
                 FontId::new(11.5, FontFamily::Proportional)
             };
-            ui.painter().text(
+            let step_clip = ui.painter().with_clip_rect(Rect::from_min_max(
+                pos2(sx + 13.0, step_y - 10.0),
+                pos2(sx + col_w - 4.0, step_y + 10.0),
+            ));
+            step_clip.text(
                 pos2(sx + 15.0, step_y),
                 Align2::LEFT_CENTER,
                 t.steps[idx],
@@ -1779,14 +1792,7 @@ impl VeilLauncherApp {
 
         let facts_h = 58.0;
         let (card2_rect, _) = ui.allocate_exact_size(vec2(w, facts_h), Sense::hover());
-        self.draw_frosted_panel(
-            ui.painter(),
-            card2_rect,
-            14.0,
-            screen_rect,
-            pal.glass_tint,
-            pal.glass_border,
-        );
+        self.draw_frosted_panel(ui.painter(), card2_rect, 14.0, screen_rect, pal.glass_tint);
 
         let inner2 = card2_rect.shrink2(vec2(16.0, 10.0));
         let left_btn_rect = Rect::from_center_size(
@@ -1845,18 +1851,22 @@ impl VeilLauncherApp {
         }
 
         let (f_num, f_txt) = t.facts[self.fact_idx % t.facts.len()];
-        ui.painter().text(
+        let fact_clip = ui.painter().with_clip_rect(Rect::from_min_max(
+            pos2(left_btn_rect.right() + 8.0, card2_rect.top()),
+            pos2(right_btn_rect.left() - 8.0, card2_rect.bottom()),
+        ));
+        fact_clip.text(
             pos2(card2_rect.center().x, card2_rect.center().y - 10.0),
             Align2::CENTER_CENTER,
             f_num,
             FontId::new(11.0, FontFamily::Proportional),
             pal.text_muted,
         );
-        ui.painter().text(
+        fact_clip.text(
             pos2(card2_rect.center().x, card2_rect.center().y + 8.5),
             Align2::CENTER_CENTER,
             f_txt,
-            FontId::new(13.0, FontFamily::Name("InterBold".into())),
+            FontId::new(12.5, FontFamily::Name("InterBold".into())),
             pal.text_primary,
         );
     }
@@ -1869,43 +1879,47 @@ impl VeilLauncherApp {
         selected: bool,
         pal: &Palette,
     ) -> bool {
-        let (full_r, resp) = ui.allocate_exact_size(vec2(card_w, 124.0), Sense::click());
+        let (full_r, resp) = ui.allocate_exact_size(vec2(card_w, 134.0), Sense::click());
         if resp.hovered() {
             ui.ctx().set_cursor_icon(CursorIcon::PointingHand);
         }
 
-        let preview_r = Rect::from_min_size(full_r.min, vec2(card_w, 94.0));
+        let preview_r = Rect::from_min_size(full_r.min, vec2(card_w, 102.0));
         let clipped = ui.painter().with_clip_rect(preview_r);
 
         let draw_mini_window = |p: &Painter, r: Rect, light: bool| {
             let bg = if light {
-                Color32::from_rgb(244, 244, 246)
+                Color32::from_rgb(241, 245, 249)
             } else {
-                Color32::from_rgb(18, 18, 21)
+                Color32::from_rgb(13, 16, 22)
             };
-            let side_line = if light {
-                Color32::from_rgb(224, 224, 228)
+            let side_bg = if light {
+                Color32::from_rgb(228, 234, 243)
             } else {
-                Color32::from_rgb(36, 36, 40)
+                Color32::from_rgb(9, 11, 16)
             };
             let bar = if light {
-                Color32::from_rgb(208, 208, 214)
+                Color32::from_rgb(188, 198, 212)
             } else {
-                Color32::from_rgb(63, 63, 70)
+                Color32::from_rgb(56, 64, 80)
             };
             let tile = if light {
-                Color32::from_rgb(228, 228, 232)
+                Color32::from_rgb(255, 255, 255)
             } else {
-                Color32::from_rgb(34, 34, 38)
+                Color32::from_rgb(24, 29, 40)
             };
 
-            p.rect_filled(r, 11.0, bg);
-
-            // Mini sidebar
-            let side_x = r.left() + 34.0;
-            p.line_segment(
-                [pos2(side_x, r.top() + 8.0), pos2(side_x, r.bottom() - 8.0)],
-                Stroke::new(1.0_f32, side_line),
+            p.rect_filled(r, 12.0, bg);
+            let side_w = 42.0;
+            p.rect_filled(
+                Rect::from_min_size(r.min, vec2(side_w, r.height())),
+                CornerRadius {
+                    nw: 12,
+                    sw: 12,
+                    ne: 0,
+                    se: 0,
+                },
+                side_bg,
             );
 
             let dots = [
@@ -1915,15 +1929,15 @@ impl VeilLauncherApp {
             ];
             for (i, dc) in dots.iter().enumerate() {
                 p.circle_filled(
-                    pos2(r.left() + 10.0 + (i as f32) * 7.0, r.top() + 12.0),
-                    2.4,
+                    pos2(r.left() + 12.0 + (i as f32) * 8.0, r.top() + 14.0),
+                    2.5,
                     *dc,
                 );
             }
-            for (k, w_bar) in [(0, 16.0), (1, 20.0), (2, 13.0)] {
+            for (k, w_bar) in [(0, 20.0), (1, 24.0), (2, 16.0)] {
                 p.rect_filled(
                     Rect::from_min_size(
-                        pos2(r.left() + 8.0, r.top() + 26.0 + (k as f32) * 9.0),
+                        pos2(r.left() + 10.0, r.top() + 30.0 + (k as f32) * 10.0),
                         vec2(w_bar, 4.5),
                     ),
                     2.0,
@@ -1931,25 +1945,24 @@ impl VeilLauncherApp {
                 );
             }
             p.rect_filled(
-                Rect::from_min_size(pos2(r.left() + 8.0, r.bottom() - 20.0), vec2(18.0, 10.0)),
+                Rect::from_min_size(pos2(r.left() + 10.0, r.bottom() - 22.0), vec2(22.0, 10.0)),
                 3.0,
                 tile,
             );
 
-            // Right mini 2x2 grid
-            let gx = side_x + 10.0;
-            let gw = (r.right() - gx - 10.0).max(20.0);
-            let cell_w = (gw - 6.0) * 0.5;
+            let gx = r.left() + side_w + 12.0;
+            let gw = (r.right() - gx - 12.0).max(24.0);
+            let cell_w = (gw - 8.0) * 0.5;
             p.rect_filled(
-                Rect::from_min_size(pos2(gx, r.top() + 14.0), vec2(gw * 0.48, 6.0)),
+                Rect::from_min_size(pos2(gx, r.top() + 14.0), vec2(gw * 0.45, 6.0)),
                 3.0,
                 bar,
             );
             for row in 0..2 {
                 for col in 0..2 {
-                    let cx = gx + (col as f32) * (cell_w + 6.0);
-                    let cy = r.top() + 28.0 + (row as f32) * 26.0;
-                    p.rect_filled(Rect::from_min_size(pos2(cx, cy), vec2(cell_w, 20.0)), 4.0, tile);
+                    let cx = gx + (col as f32) * (cell_w + 8.0);
+                    let cy = r.top() + 30.0 + (row as f32) * 28.0;
+                    p.rect_filled(Rect::from_min_size(pos2(cx, cy), vec2(cell_w, 22.0)), 5.0, tile);
                 }
             }
         };
@@ -1958,7 +1971,6 @@ impl VeilLauncherApp {
             "light" => draw_mini_window(&clipped, preview_r, true),
             "dark" => draw_mini_window(&clipped, preview_r, false),
             _ => {
-                // Split System card: left half Light, right half Dark!
                 let mid_x = preview_r.center().x;
                 let left_clip = clipped.with_clip_rect(Rect::from_min_max(
                     preview_r.min,
@@ -1970,41 +1982,31 @@ impl VeilLauncherApp {
                 ));
                 draw_mini_window(&left_clip, preview_r, true);
                 draw_mini_window(&right_clip, preview_r, false);
-                clipped.line_segment(
-                    [pos2(mid_x, preview_r.top()), pos2(mid_x, preview_r.bottom())],
-                    Stroke::new(1.0_f32, Color32::from_rgba_unmultiplied(120, 120, 130, 80)),
-                );
             }
         }
 
         let painter = ui.painter();
         if selected {
-            painter.rect_stroke(
+            let badge_c = pos2(preview_r.right() - 16.0, preview_r.top() + 16.0);
+            painter.circle_filled(badge_c, 10.5, pal.emerald);
+            icons::draw_checkmark(painter, badge_c, 9.5, Color32::WHITE);
+        } else if resp.hovered() {
+            painter.rect_filled(
                 preview_r,
-                11.0,
-                Stroke::new(2.0_f32, pal.text_primary),
-                StrokeKind::Inside,
-            );
-            let badge_c = pos2(preview_r.right() - 15.0, preview_r.top() + 15.0);
-            painter.circle_filled(badge_c, 9.5, pal.play_bg);
-            icons::draw_checkmark(painter, badge_c, 9.0, pal.play_text);
-        } else {
-            painter.rect_stroke(
-                preview_r,
-                11.0,
-                Stroke::new(1.0_f32, pal.card_border),
-                StrokeKind::Inside,
+                12.0,
+                Color32::from_rgba_unmultiplied(255, 255, 255, 10),
             );
         }
 
-        painter.text(
-            pos2(full_r.left() + 2.0, preview_r.bottom() + 16.0),
+        let lbl_clip = painter.with_clip_rect(full_r);
+        lbl_clip.text(
+            pos2(full_r.left() + 2.0, preview_r.bottom() + 18.0),
             Align2::LEFT_CENTER,
             label,
             if selected {
-                FontId::new(13.0, FontFamily::Name("InterBold".into()))
+                FontId::new(13.5, FontFamily::Name("InterBold".into()))
             } else {
-                FontId::new(13.0, FontFamily::Proportional)
+                FontId::new(13.5, FontFamily::Proportional)
             },
             if selected {
                 pal.text_primary
@@ -2016,101 +2018,88 @@ impl VeilLauncherApp {
         resp.clicked()
     }
 
-    fn draw_settings_modal(&mut self, ctx: &Context, full_rect: Rect, pal: &Palette) {
-        if !self.settings_open {
-            return;
+    /// Helper: renders a clean two-column segmented row where the left title+subtitle wraps cleanly
+    /// and NEVER collides with the right-hand segmented toggle!
+    fn draw_segmented_setting_row(
+        ui: &mut Ui,
+        total_w: f32,
+        title: &str,
+        subtitle: &str,
+        options: &[(&str, &str)],
+        current_val: &mut String,
+        pal: &Palette,
+    ) -> bool {
+        let mut changed = false;
+        let mut btn_widths = Vec::with_capacity(options.len());
+        let mut seg_inner_w = 0.0f32;
+        for (_, lbl) in options {
+            let g = ui.painter().layout_no_wrap(
+                (*lbl).to_string(),
+                FontId::new(12.5, FontFamily::Name("InterBold".into())),
+                pal.text_primary,
+            );
+            let bw = (g.size().x + 34.0).max(108.0);
+            btn_widths.push(bw);
+            seg_inner_w += bw;
         }
-        if ctx.input(|i| i.key_pressed(Key::Escape)) {
-            self.cancel_settings();
-            return;
-        }
+        seg_inner_w += (options.len().saturating_sub(1) as f32) * 4.0;
+        let seg_total_w = seg_inner_w + 8.0;
+        let left_w = (total_w - seg_total_w - 28.0).max(160.0);
 
-        egui::Area::new(Id::new("veil_settings_modal"))
-            .order(Order::Middle)
-            .fixed_pos(full_rect.min)
-            .show(ctx, |ui| {
-                let (bg_rect, bg_resp) =
-                    ui.allocate_exact_size(full_rect.size(), Sense::click());
-                ui.painter().rect_filled(
-                    bg_rect,
-                    0.0,
-                    Color32::from_rgba_unmultiplied(0, 0, 0, 190),
-                );
-
-                let modal_w = 790.0f32.min(full_rect.width() - 36.0);
-                let modal_h = 545.0f32.min(full_rect.height() - 36.0);
-                let modal_rect = Rect::from_center_size(full_rect.center(), vec2(modal_w, modal_h));
-
-                if bg_resp.clicked() {
-                    if let Some(pos) = bg_resp.interact_pointer_pos() {
-                        if !modal_rect.contains(pos) {
-                            self.cancel_settings();
-                            return;
-                        }
-                    }
-                }
-
-                ui.interact(modal_rect, Id::new("modal_box_sink"), Sense::click());
-
-                ui.painter().rect(
-                    modal_rect,
-                    16.0,
-                    pal.modal_bg,
-                    Stroke::new(1.0_f32, pal.modal_border),
-                    StrokeKind::Inside,
-                );
-
-                let nav_w = 212.0;
-                let nav_rect = Rect::from_min_size(modal_rect.min, vec2(nav_w, modal_h));
-                let content_rect = Rect::from_min_max(
-                    pos2(modal_rect.left() + nav_w, modal_rect.top()),
-                    modal_rect.max,
-                );
-
-                ui.painter().line_segment(
-                    [nav_rect.right_top(), nav_rect.right_bottom()],
-                    Stroke::new(1.0_f32, pal.modal_border),
-                );
-
-                let t = texts(self.lang());
-
-                // Left Nav Column
-                let mut nav_ui =
-                    ui.new_child(egui::UiBuilder::new().max_rect(nav_rect.shrink(16.0)));
-                nav_ui.with_layout(Layout::top_down(Align::Min), |ui| {
+        ui.horizontal(|ui| {
+            ui.spacing_mut().item_spacing.x = 0.0;
+            ui.allocate_ui_with_layout(
+                vec2(left_w, 38.0),
+                Layout::top_down(Align::Min),
+                |ui| {
+                    ui.set_max_width(left_w);
                     ui.label(
-                        egui::RichText::new(t.settings_header)
-                            .size(10.5)
-                            .color(pal.text_subtle)
+                        egui::RichText::new(title)
+                            .size(14.5)
+                            .color(pal.text_primary)
                             .strong(),
                     );
-                    ui.add_space(10.0);
+                    ui.add_space(2.0);
+                    ui.add(
+                        egui::Label::new(
+                            egui::RichText::new(subtitle)
+                                .size(12.0)
+                                .color(pal.text_muted),
+                        )
+                        .wrap(),
+                    );
+                },
+            );
 
-                    for (tab, title) in [
-                        (SettingsTab::Appearance, t.tab_appearance),
-                        (SettingsTab::Game, t.tab_game),
-                    ] {
-                        let active = self.settings_tab == tab;
-                        let (r, resp) = ui.allocate_exact_size(
-                            vec2(ui.available_width(), 36.0),
-                            Sense::click(),
-                        );
+            let spacer = (total_w - left_w - seg_total_w).max(12.0);
+            ui.add_space(spacer);
+
+            egui::Frame::NONE
+                .fill(pal.seg_bg)
+                .corner_radius(CornerRadius::same(11))
+                .inner_margin(Margin::same(4))
+                .show(ui, |ui| {
+                    ui.spacing_mut().item_spacing.x = 4.0;
+                    for (idx, (code, lbl)) in options.iter().enumerate() {
+                        let active = current_val == *code;
+                        let (r, resp) =
+                            ui.allocate_exact_size(vec2(btn_widths[idx], 32.0), Sense::click());
                         if resp.hovered() {
                             ui.ctx().set_cursor_icon(CursorIcon::PointingHand);
                         }
                         if active {
-                            ui.painter().rect_filled(r, 9.0, pal.seg_active);
+                            ui.painter().rect_filled(r, 8.0, pal.seg_active);
                         } else if resp.hovered() {
-                            ui.painter().rect_filled(r, 9.0, pal.ctrl_hover);
+                            ui.painter().rect_filled(r, 8.0, pal.ctrl_hover);
                         }
                         ui.painter().text(
-                            pos2(r.left() + 12.0, r.center().y),
-                            Align2::LEFT_CENTER,
-                            title,
+                            r.center(),
+                            Align2::CENTER_CENTER,
+                            *lbl,
                             if active {
-                                FontId::new(13.0, FontFamily::Name("InterBold".into()))
+                                FontId::new(12.5, FontFamily::Name("InterBold".into()))
                             } else {
-                                FontId::new(13.0, FontFamily::Proportional)
+                                FontId::new(12.5, FontFamily::Proportional)
                             },
                             if active {
                                 pal.text_primary
@@ -2118,668 +2107,674 @@ impl VeilLauncherApp {
                                 pal.text_muted
                             },
                         );
-                        if resp.clicked() {
-                            self.settings_tab = tab;
-                            self.lang_dropdown_open = false;
-                        }
-                        ui.add_space(4.0);
-                    }
-
-                    let rem = (ui.available_height() - 56.0).max(8.0);
-                    ui.add_space(rem);
-
-                    let upd_btn_txt = if self.upd_installing {
-                        if let Some(pct) = self.upd_pct {
-                            format!("{} {}%", t.updating_btn, pct)
-                        } else {
-                            t.updating_btn.to_string()
-                        }
-                    } else if self.upd_checking {
-                        t.checking_updates.to_string()
-                    } else if self.upd_has_update {
-                        format!("{} v{}", t.update_now_btn, self.upd_latest_ver)
-                    } else {
-                        t.check_updates_btn.to_string()
-                    };
-
-                    let (ub_r, ub_resp) =
-                        ui.allocate_exact_size(vec2(ui.available_width(), 34.0), Sense::click());
-                    if ub_resp.hovered() && !self.upd_installing {
-                        ui.ctx().set_cursor_icon(CursorIcon::PointingHand);
-                    }
-                    ui.painter().rect(
-                        ub_r,
-                        9.0,
-                        if ub_resp.hovered() {
-                            pal.btn_sec_hover
-                        } else {
-                            pal.btn_sec_bg
-                        },
-                        Stroke::new(1.0_f32, pal.btn_sec_border),
-                        StrokeKind::Inside,
-                    );
-                    ui.painter().text(
-                        ub_r.center(),
-                        Align2::CENTER_CENTER,
-                        &upd_btn_txt,
-                        FontId::new(11.5, FontFamily::Name("InterBold".into())),
-                        pal.text_primary,
-                    );
-                    if ub_resp.clicked() && !self.upd_installing && !self.upd_checking {
-                        if self.upd_has_update {
-                            if let Some(url) = self.upd_download_url.clone() {
-                                self.upd_installing = true;
-                                self.upd_pct = Some(0);
-                                spawn_install_launcher_update(self.tx.clone(), ctx.clone(), url);
-                            }
-                        } else {
-                            self.upd_checking = true;
-                            self.upd_manual_trigger = true;
-                            spawn_check_launcher_update(self.tx.clone(), ctx.clone());
+                        if resp.clicked() && !active {
+                            *current_val = (*code).to_string();
+                            changed = true;
                         }
                     }
-
-                    ui.add_space(6.0);
-                    let ver_line = if self.upd_has_update {
-                        format!("v{} -> v{}", env!("CARGO_PKG_VERSION"), self.upd_latest_ver)
-                    } else {
-                        format!("VEIL RUST Client v{}", env!("CARGO_PKG_VERSION"))
-                    };
-                    ui.label(
-                        egui::RichText::new(ver_line)
-                            .size(11.0)
-                            .color(pal.text_subtle),
-                    );
                 });
+        });
 
-                // Right Content Column
-                let footer_h = 62.0;
-                let header_h = 74.0;
-                let header_r = Rect::from_min_size(
-                    content_rect.min,
-                    vec2(content_rect.width(), header_h),
-                );
-                let footer_r = Rect::from_min_size(
-                    pos2(content_rect.left(), content_rect.bottom() - footer_h),
-                    vec2(content_rect.width(), footer_h),
-                );
-                let body_r = Rect::from_min_max(
-                    pos2(content_rect.left(), header_r.bottom()),
-                    pos2(content_rect.right(), footer_r.top()),
-                );
+        changed
+    }
 
-                let (sec_title, sec_sub) = match self.settings_tab {
-                    SettingsTab::Appearance => (t.sec_appearance_title, t.sec_appearance_sub),
-                    SettingsTab::Game => (t.sec_game_title, t.sec_game_sub),
-                };
-                ui.painter().text(
-                    pos2(header_r.left() + 24.0, header_r.top() + 28.0),
-                    Align2::LEFT_CENTER,
-                    sec_title,
-                    FontId::new(19.0, FontFamily::Name("InterBold".into())),
-                    pal.text_primary,
-                );
-                ui.painter().text(
-                    pos2(header_r.left() + 24.0, header_r.top() + 50.0),
-                    Align2::LEFT_CENTER,
-                    sec_sub,
-                    FontId::new(12.5, FontFamily::Proportional),
-                    pal.text_muted,
-                );
-                let close_r = Rect::from_center_size(
-                    pos2(header_r.right() - 28.0, header_r.top() + 28.0),
-                    vec2(30.0, 30.0),
-                );
-                let close_resp = ui.interact(close_r, Id::new("settings_close_x"), Sense::click());
-                if close_resp.hovered() {
+    /// Full-window Settings Screen (occupies 100% of the launcher window, deep obsidian Mica backdrop, zero borders, zero text overflow!).
+    fn draw_settings_screen(
+        &mut self,
+        ui: &mut Ui,
+        ctx: &Context,
+        screen_rect: Rect,
+        pal: &Palette,
+    ) {
+        if ctx.input(|i| i.key_pressed(Key::Escape)) {
+            self.cancel_settings();
+            return;
+        }
+
+        let nav_w = 248.0;
+        let nav_rect = Rect::from_min_size(screen_rect.min, vec2(nav_w, screen_rect.height()));
+        let content_rect = Rect::from_min_max(
+            pos2(screen_rect.left() + nav_w, screen_rect.top()),
+            screen_rect.max,
+        );
+
+        // Soft Mica-blurred wallpaper base with rich deep obsidian tint (no flat muddy gray!)
+        self.draw_frosted_panel(ui.painter(), nav_rect, 0.0, screen_rect, pal.settings_nav_tint);
+        self.draw_frosted_panel(
+            ui.painter(),
+            content_rect,
+            0.0,
+            screen_rect,
+            pal.settings_main_tint,
+        );
+
+        let t = texts(self.lang());
+
+        // ================= LEFT NAVIGATION SIDEBAR =================
+        let mut nav_ui = ui.new_child(egui::UiBuilder::new().max_rect(nav_rect.shrink(20.0)));
+        nav_ui.with_layout(Layout::top_down(Align::Min), |ui| {
+            // Back button (`← Назад`)
+            let (back_r, back_resp) =
+                ui.allocate_exact_size(vec2(ui.available_width(), 38.0), Sense::click());
+            if back_resp.hovered() {
+                ui.ctx().set_cursor_icon(CursorIcon::PointingHand);
+                ui.painter().rect_filled(back_r, 10.0, pal.ctrl_hover);
+            }
+            let back_col = if back_resp.hovered() {
+                pal.text_primary
+            } else {
+                pal.text_secondary
+            };
+            icons::draw_arrow_left(
+                ui.painter(),
+                pos2(back_r.left() + 16.0, back_r.center().y),
+                12.0,
+                back_col,
+            );
+            ui.painter().text(
+                pos2(back_r.left() + 32.0, back_r.center().y),
+                Align2::LEFT_CENTER,
+                t.back_btn,
+                FontId::new(13.5, FontFamily::Name("InterBold".into())),
+                back_col,
+            );
+            if back_resp.clicked() {
+                self.cancel_settings();
+                return;
+            }
+
+            ui.add_space(20.0);
+            ui.add_space(2.0);
+            ui.label(
+                egui::RichText::new(t.settings_header)
+                    .size(11.0)
+                    .color(pal.text_subtle)
+                    .strong(),
+            );
+            ui.add_space(10.0);
+
+            for (tab, title) in [
+                (SettingsTab::Appearance, t.tab_appearance),
+                (SettingsTab::Game, t.tab_game),
+            ] {
+                let active = self.settings_tab == tab;
+                let (r, resp) =
+                    ui.allocate_exact_size(vec2(ui.available_width(), 40.0), Sense::click());
+                if resp.hovered() {
                     ui.ctx().set_cursor_icon(CursorIcon::PointingHand);
-                    ui.painter().rect_filled(close_r, 8.0, pal.btn_sec_hover);
                 }
-                icons::draw_close(ui.painter(), close_r.center(), 12.0, pal.text_muted);
-                if close_resp.clicked() {
-                    self.cancel_settings();
-                    return;
+                if active {
+                    ui.painter().rect_filled(r, 10.0, pal.seg_active);
+                } else if resp.hovered() {
+                    ui.painter().rect_filled(r, 10.0, pal.ctrl_hover);
                 }
+                ui.painter().text(
+                    pos2(r.left() + 14.0, r.center().y),
+                    Align2::LEFT_CENTER,
+                    title,
+                    if active {
+                        FontId::new(13.5, FontFamily::Name("InterBold".into()))
+                    } else {
+                        FontId::new(13.5, FontFamily::Proportional)
+                    },
+                    if active {
+                        pal.text_primary
+                    } else {
+                        pal.text_muted
+                    },
+                );
+                if resp.clicked() {
+                    self.settings_tab = tab;
+                }
+                ui.add_space(4.0);
+            }
 
-                let inner_body_rect = body_r.shrink2(vec2(24.0, 4.0));
-                let full_card_inner_w = inner_body_rect.width() - 36.0;
-                let mut body_ui =
-                    ui.new_child(egui::UiBuilder::new().max_rect(inner_body_rect));
+            let rem = (ui.available_height() - 62.0).max(12.0);
+            ui.add_space(rem);
 
-                egui::ScrollArea::vertical()
-                    .max_height(inner_body_rect.height())
-                    .show(&mut body_ui, |ui| {
-                        ui.set_min_width(inner_body_rect.width());
-                        match self.settings_tab {
-                            SettingsTab::Appearance => {
-                                egui::Frame::NONE
-                                    .fill(pal.card_bg)
-                                    .stroke(Stroke::new(1.0_f32, pal.card_border))
-                                    .corner_radius(CornerRadius::same(14))
-                                    .inner_margin(Margin::same(18))
-                                    .show(ui, |ui| {
-                                        ui.set_min_width(full_card_inner_w);
+            let upd_btn_txt = if self.upd_installing {
+                if let Some(pct) = self.upd_pct {
+                    format!("{} {}%", t.updating_btn, pct)
+                } else {
+                    t.updating_btn.to_string()
+                }
+            } else if self.upd_checking {
+                t.checking_updates.to_string()
+            } else if self.upd_has_update {
+                format!("{} v{}", t.update_now_btn, self.upd_latest_ver)
+            } else {
+                t.check_updates_btn.to_string()
+            };
 
-                                        ui.horizontal(|ui| {
-                                            ui.vertical(|ui| {
-                                                ui.label(
-                                                    egui::RichText::new(t.lang_title)
-                                                        .size(13.5)
-                                                        .color(pal.text_primary)
-                                                        .strong(),
-                                                );
-                                                ui.label(
-                                                    egui::RichText::new(t.lang_sub)
-                                                        .size(11.5)
-                                                        .color(pal.text_muted),
-                                                );
-                                            });
-                                            ui.with_layout(
-                                                Layout::right_to_left(Align::Center),
-                                                |ui| {
-                                                    egui::Frame::NONE
-                                                        .fill(pal.seg_bg)
-                                                        .stroke(Stroke::new(
-                                                            1.0_f32,
-                                                            pal.card_border,
-                                                        ))
-                                                        .corner_radius(CornerRadius::same(10))
-                                                        .inner_margin(Margin::same(3))
-                                                        .show(ui, |ui| {
-                                                            for (code, label) in
-                                                                [("en", "English"), ("ru", "Русский")]
-                                                            {
-                                                                let active = self.cfg.lang == code;
-                                                                let (r, resp) =
-                                                                    ui.allocate_exact_size(
-                                                                        vec2(78.0, 28.0),
-                                                                        Sense::click(),
-                                                                    );
-                                                                if resp.hovered() {
-                                                                    ui.ctx().set_cursor_icon(
-                                                                        CursorIcon::PointingHand,
-                                                                    );
-                                                                }
-                                                                if active {
-                                                                    ui.painter().rect_filled(
-                                                                        r,
-                                                                        7.0,
-                                                                        pal.seg_active,
-                                                                    );
-                                                                }
-                                                                ui.painter().text(
-                                                                    r.center(),
-                                                                    Align2::CENTER_CENTER,
-                                                                    label,
-                                                                    if active {
-                                                                        FontId::new(
-                                                                            12.0,
-                                                                            FontFamily::Name(
-                                                                                "InterBold".into(),
-                                                                            ),
-                                                                        )
-                                                                    } else {
-                                                                        FontId::new(
-                                                                            12.0,
-                                                                            FontFamily::Proportional,
-                                                                        )
-                                                                    },
-                                                                    if active {
-                                                                        pal.text_primary
-                                                                    } else {
-                                                                        pal.text_muted
-                                                                    },
-                                                                );
-                                                                if resp.clicked() {
-                                                                    self.cfg.lang = code.to_string();
-                                                                }
-                                                            }
-                                                        });
-                                                },
-                                            );
-                                        });
+            let (ub_r, ub_resp) =
+                ui.allocate_exact_size(vec2(ui.available_width(), 38.0), Sense::click());
+            if ub_resp.hovered() && !self.upd_installing {
+                ui.ctx().set_cursor_icon(CursorIcon::PointingHand);
+            }
+            ui.painter().rect_filled(
+                ub_r,
+                10.0,
+                if ub_resp.hovered() {
+                    pal.btn_sec_hover
+                } else {
+                    pal.btn_sec_bg
+                },
+            );
+            let ub_clip = ui.painter().with_clip_rect(ub_r.shrink2(vec2(8.0, 0.0)));
+            ub_clip.text(
+                ub_r.center(),
+                Align2::CENTER_CENTER,
+                &upd_btn_txt,
+                FontId::new(12.0, FontFamily::Name("InterBold".into())),
+                pal.text_primary,
+            );
+            if ub_resp.clicked() && !self.upd_installing && !self.upd_checking {
+                if self.upd_has_update {
+                    if let Some(url) = self.upd_download_url.clone() {
+                        self.upd_installing = true;
+                        self.upd_pct = Some(0);
+                        spawn_install_launcher_update(self.tx.clone(), ctx.clone(), url);
+                    }
+                } else {
+                    self.upd_checking = true;
+                    self.upd_manual_trigger = true;
+                    spawn_check_launcher_update(self.tx.clone(), ctx.clone());
+                }
+            }
 
-                                        ui.add_space(20.0);
-                                        ui.label(
-                                            egui::RichText::new(t.theme_title)
-                                                .size(13.5)
-                                                .color(pal.text_primary)
-                                                .strong(),
-                                        );
-                                        ui.label(
-                                            egui::RichText::new(t.theme_sub)
-                                                .size(11.5)
-                                                .color(pal.text_muted),
-                                        );
-                                        ui.add_space(12.0);
+            ui.add_space(8.0);
+            let ver_line = if self.upd_has_update {
+                format!("v{} -> v{}", env!("CARGO_PKG_VERSION"), self.upd_latest_ver)
+            } else {
+                format!("VEIL RUST Client v{}", env!("CARGO_PKG_VERSION"))
+            };
+            ui.label(
+                egui::RichText::new(ver_line)
+                    .size(11.5)
+                    .color(pal.text_subtle),
+            );
+        });
 
-                                        let cur_theme = self.cfg.theme_mode.clone();
-                                        let card_w = ((full_card_inner_w - 24.0) / 3.0).max(120.0);
-                                        ui.horizontal(|ui| {
-                                            ui.spacing_mut().item_spacing.x = 12.0;
-                                            for (m, lbl) in [
-                                                ("system", t.theme_system),
-                                                ("light", t.theme_light),
-                                                ("dark", t.theme_dark),
-                                            ] {
-                                                if Self::draw_theme_preview_card(
-                                                    ui,
-                                                    card_w,
-                                                    m,
-                                                    lbl,
-                                                    cur_theme == m,
-                                                    pal,
-                                                ) {
-                                                    self.cfg.theme_mode = m.to_string();
-                                                    if m == "system" {
-                                                        self.system_dark = is_system_dark_mode();
-                                                    }
-                                                }
+        // ================= RIGHT FULL-HEIGHT CONTENT PANE =================
+        let header_h = 84.0;
+        let footer_h = 72.0;
+        let header_r = Rect::from_min_size(content_rect.min, vec2(content_rect.width(), header_h));
+        let footer_r = Rect::from_min_size(
+            pos2(content_rect.left(), content_rect.bottom() - footer_h),
+            vec2(content_rect.width(), footer_h),
+        );
+        let body_r = Rect::from_min_max(
+            pos2(content_rect.left(), header_r.bottom()),
+            pos2(content_rect.right(), footer_r.top()),
+        );
+
+        // Top Window Controls (`— ▢ ×`) + Drag Zone in Settings Header
+        let win_cap_rect = Rect::from_min_size(
+            pos2(header_r.right() - 38.0 - 96.0, header_r.top() + 18.0),
+            vec2(96.0, 34.0),
+        );
+        let drag_zone = Rect::from_min_max(
+            pos2(screen_rect.left(), screen_rect.top()),
+            pos2(win_cap_rect.left() - 8.0, screen_rect.top() + 52.0),
+        );
+        let drag_resp = ui.interact(
+            drag_zone,
+            Id::new("settings_top_drag"),
+            Sense::click_and_drag(),
+        );
+        if drag_resp.drag_started_by(egui::PointerButton::Primary) {
+            ctx.send_viewport_cmd(ViewportCommand::StartDrag);
+        }
+        if drag_resp.double_clicked() {
+            let is_max = ctx.input(|i| i.viewport().maximized.unwrap_or(false));
+            ctx.send_viewport_cmd(ViewportCommand::Maximized(!is_max));
+        }
+
+        ui.painter()
+            .rect_filled(win_cap_rect, 10.0, pal.btn_sec_bg);
+        self.draw_window_controls_in_rect(ui, ctx, win_cap_rect, pal);
+
+        let (sec_title, sec_sub) = match self.settings_tab {
+            SettingsTab::Appearance => (t.sec_appearance_title, t.sec_appearance_sub),
+            SettingsTab::Game => (t.sec_game_title, t.sec_game_sub),
+        };
+        ui.painter().text(
+            pos2(header_r.left() + 36.0, header_r.top() + 32.0),
+            Align2::LEFT_CENTER,
+            sec_title,
+            FontId::new(22.0, FontFamily::Name("InterBold".into())),
+            pal.text_primary,
+        );
+        ui.painter().text(
+            pos2(header_r.left() + 36.0, header_r.top() + 58.0),
+            Align2::LEFT_CENTER,
+            sec_sub,
+            FontId::new(13.0, FontFamily::Proportional),
+            pal.text_muted,
+        );
+
+        // Scrollable Spacious Settings Body
+        let inner_body_rect = body_r.shrink2(vec2(36.0, 4.0));
+        let content_max_w = inner_body_rect.width().min(920.0);
+        let card_pad = 20;
+        let card_inner_w = (content_max_w - (card_pad as f32) * 2.0).max(320.0);
+
+        let mut body_ui = ui.new_child(egui::UiBuilder::new().max_rect(inner_body_rect));
+        egui::ScrollArea::vertical()
+            .max_height(inner_body_rect.height())
+            .auto_shrink([false, false])
+            .show(&mut body_ui, |ui| {
+                ui.set_max_width(content_max_w);
+
+                match self.settings_tab {
+                    SettingsTab::Appearance => {
+                        // Card 1: Language
+                        egui::Frame::NONE
+                            .fill(pal.card_bg)
+                            .corner_radius(CornerRadius::same(14))
+                            .inner_margin(Margin::same(card_pad))
+                            .show(ui, |ui| {
+                                ui.set_min_width(card_inner_w);
+                                ui.set_max_width(card_inner_w);
+                                Self::draw_segmented_setting_row(
+                                    ui,
+                                    card_inner_w,
+                                    t.lang_title,
+                                    t.lang_sub,
+                                    &[("ru", "Русский"), ("en", "English")],
+                                    &mut self.cfg.lang,
+                                    pal,
+                                );
+                            });
+
+                        ui.add_space(14.0);
+
+                        // Card 2: Theme Preview Cards
+                        egui::Frame::NONE
+                            .fill(pal.card_bg)
+                            .corner_radius(CornerRadius::same(14))
+                            .inner_margin(Margin::same(card_pad))
+                            .show(ui, |ui| {
+                                ui.set_min_width(card_inner_w);
+                                ui.set_max_width(card_inner_w);
+                                ui.label(
+                                    egui::RichText::new(t.theme_title)
+                                        .size(14.5)
+                                        .color(pal.text_primary)
+                                        .strong(),
+                                );
+                                ui.add_space(2.0);
+                                ui.label(
+                                    egui::RichText::new(t.theme_sub)
+                                        .size(12.0)
+                                        .color(pal.text_muted),
+                                );
+                                ui.add_space(14.0);
+
+                                let cur_theme = self.cfg.theme_mode.clone();
+                                let card_w = ((card_inner_w - 28.0) / 3.0).max(140.0);
+                                ui.horizontal(|ui| {
+                                    ui.spacing_mut().item_spacing.x = 14.0;
+                                    for (m, lbl) in [
+                                        ("system", t.theme_system),
+                                        ("light", t.theme_light),
+                                        ("dark", t.theme_dark),
+                                    ] {
+                                        if Self::draw_theme_preview_card(
+                                            ui,
+                                            card_w,
+                                            m,
+                                            lbl,
+                                            cur_theme == m,
+                                            pal,
+                                        ) {
+                                            self.cfg.theme_mode = m.to_string();
+                                            if m == "system" {
+                                                self.system_dark = is_system_dark_mode();
                                             }
-                                        });
-                                    });
-                            }
-                            SettingsTab::Game => {
-                                let game_card_w = inner_body_rect.width() - 28.0;
-                                egui::Frame::NONE
-                                    .fill(pal.card_bg)
-                                    .stroke(Stroke::new(1.0_f32, pal.card_border))
-                                    .corner_radius(CornerRadius::same(14))
-                                    .inner_margin(Margin::same(14))
-                                    .show(ui, |ui| {
-                                        ui.set_min_width(game_card_w);
-                                        ui.horizontal(|ui| {
-                                            ui.vertical(|ui| {
-                                                ui.label(
-                                                    egui::RichText::new(t.mirror_title)
-                                                        .size(13.5)
-                                                        .color(pal.text_primary)
-                                                        .strong(),
-                                                );
-                                                ui.label(
-                                                    egui::RichText::new(t.mirror_hint)
-                                                        .size(11.0)
-                                                        .color(pal.text_muted),
-                                                );
-                                            });
-                                            ui.with_layout(
-                                                Layout::right_to_left(Align::Center),
-                                                |ui| {
-                                                    egui::Frame::NONE
-                                                        .fill(pal.seg_bg)
-                                                        .stroke(Stroke::new(
-                                                            1.0_f32,
-                                                            pal.card_border,
-                                                        ))
-                                                        .corner_radius(CornerRadius::same(10))
-                                                        .inner_margin(Margin::same(3))
-                                                        .show(ui, |ui| {
-                                                            for (m, lbl) in [
-                                                                ("nl", t.mirror_nl),
-                                                                ("ru", t.mirror_ru),
-                                                            ] {
-                                                                let active = self.cfg.mirror == m;
-                                                                let (r, resp) =
-                                                                    ui.allocate_exact_size(
-                                                                        vec2(84.0, 27.0),
-                                                                        Sense::click(),
-                                                                    );
-                                                                if resp.hovered() {
-                                                                    ui.ctx().set_cursor_icon(
-                                                                        CursorIcon::PointingHand,
-                                                                    );
-                                                                }
-                                                                if active {
-                                                                    ui.painter().rect_filled(
-                                                                        r,
-                                                                        7.0,
-                                                                        pal.seg_active,
-                                                                    );
-                                                                }
-                                                                ui.painter().text(
-                                                                    r.center(),
-                                                                    Align2::CENTER_CENTER,
-                                                                    lbl,
-                                                                    if active {
-                                                                        FontId::new(
-                                                                            11.5,
-                                                                            FontFamily::Name(
-                                                                                "InterBold".into(),
-                                                                            ),
-                                                                        )
-                                                                    } else {
-                                                                        FontId::new(
-                                                                            11.5,
-                                                                            FontFamily::Proportional,
-                                                                        )
-                                                                    },
-                                                                    if active {
-                                                                        pal.text_primary
-                                                                    } else {
-                                                                        pal.text_muted
-                                                                    },
-                                                                );
-                                                                if resp.clicked() {
-                                                                    self.cfg.mirror = m.to_string();
-                                                                }
-                                                            }
-                                                        });
-                                                },
+                                        }
+                                    }
+                                });
+                            });
+                    }
+                    SettingsTab::Game => {
+                        // Card 1: Mirror (Россия / Нидерланды) — explicit split, zero text overlap!
+                        egui::Frame::NONE
+                            .fill(pal.card_bg)
+                            .corner_radius(CornerRadius::same(14))
+                            .inner_margin(Margin::same(card_pad))
+                            .show(ui, |ui| {
+                                ui.set_min_width(card_inner_w);
+                                ui.set_max_width(card_inner_w);
+                                Self::draw_segmented_setting_row(
+                                    ui,
+                                    card_inner_w,
+                                    t.mirror_title,
+                                    t.mirror_hint,
+                                    &[("ru", t.mirror_ru), ("nl", t.mirror_nl)],
+                                    &mut self.cfg.mirror,
+                                    pal,
+                                );
+                            });
+
+                        ui.add_space(12.0);
+
+                        // Card 2: Game Directory
+                        egui::Frame::NONE
+                            .fill(pal.card_bg)
+                            .corner_radius(CornerRadius::same(14))
+                            .inner_margin(Margin::same(card_pad))
+                            .show(ui, |ui| {
+                                ui.set_min_width(card_inner_w);
+                                ui.set_max_width(card_inner_w);
+                                ui.label(
+                                    egui::RichText::new(t.folder_title)
+                                        .size(14.5)
+                                        .color(pal.text_primary)
+                                        .strong(),
+                                );
+                                ui.add_space(10.0);
+
+                                let browse_g = ui.painter().layout_no_wrap(
+                                    t.browse_btn.to_string(),
+                                    FontId::new(12.5, FontFamily::Name("InterBold".into())),
+                                    pal.text_primary,
+                                );
+                                let browse_w = (browse_g.size().x + 38.0).max(104.0);
+                                let input_outer_w = (card_inner_w - browse_w - 10.0).max(180.0);
+
+                                ui.horizontal(|ui| {
+                                    ui.spacing_mut().item_spacing.x = 10.0;
+                                    egui::Frame::NONE
+                                        .fill(pal.input_bg)
+                                        .corner_radius(CornerRadius::same(10))
+                                        .inner_margin(Margin::symmetric(14, 9))
+                                        .show(ui, |ui| {
+                                            let inner_edit_w = (input_outer_w - 28.0).max(140.0);
+                                            ui.add_sized(
+                                                vec2(inner_edit_w, 20.0),
+                                                egui::TextEdit::singleline(&mut self.cfg.game_path)
+                                                    .desired_width(inner_edit_w)
+                                                    .frame(false)
+                                                    .text_color(pal.text_primary)
+                                                    .font(FontId::new(
+                                                        12.5,
+                                                        FontFamily::Proportional,
+                                                    )),
                                             );
                                         });
-                                    });
 
+                                    let (br_r, br_resp) = ui
+                                        .allocate_exact_size(vec2(browse_w, 38.0), Sense::click());
+                                    if br_resp.hovered() {
+                                        ui.ctx().set_cursor_icon(CursorIcon::PointingHand);
+                                    }
+                                    ui.painter().rect_filled(
+                                        br_r,
+                                        10.0,
+                                        if br_resp.hovered() {
+                                            pal.btn_sec_hover
+                                        } else {
+                                            pal.btn_sec_bg
+                                        },
+                                    );
+                                    ui.painter().text(
+                                        br_r.center(),
+                                        Align2::CENTER_CENTER,
+                                        t.browse_btn,
+                                        FontId::new(12.5, FontFamily::Name("InterBold".into())),
+                                        pal.text_primary,
+                                    );
+                                    if br_resp.clicked() {
+                                        spawn_folder_picker(
+                                            self.tx.clone(),
+                                            ctx.clone(),
+                                            self.cfg.game_path.clone(),
+                                        );
+                                    }
+                                });
+
+                                if let Some(det) = &self.detected_dir {
+                                    ui.add_space(6.0);
+                                    ui.add(
+                                        egui::Label::new(
+                                            egui::RichText::new(format!(
+                                                "{} {}",
+                                                t.folder_auto_prefix, det
+                                            ))
+                                            .size(11.5)
+                                            .color(pal.text_muted),
+                                        )
+                                        .wrap(),
+                                    );
+                                }
+                            });
+
+                        ui.add_space(12.0);
+
+                        // Card 3: Launch Arguments (wrapping 2-row input so long flags NEVER cut off!)
+                        egui::Frame::NONE
+                            .fill(pal.card_bg)
+                            .corner_radius(CornerRadius::same(14))
+                            .inner_margin(Margin::same(card_pad))
+                            .show(ui, |ui| {
+                                ui.set_min_width(card_inner_w);
+                                ui.set_max_width(card_inner_w);
+                                ui.label(
+                                    egui::RichText::new(t.launch_title)
+                                        .size(14.5)
+                                        .color(pal.text_primary)
+                                        .strong(),
+                                );
                                 ui.add_space(10.0);
 
                                 egui::Frame::NONE
-                                    .fill(pal.card_bg)
-                                    .stroke(Stroke::new(1.0_f32, pal.card_border))
-                                    .corner_radius(CornerRadius::same(14))
-                                    .inner_margin(Margin::same(14))
+                                    .fill(pal.input_bg)
+                                    .corner_radius(CornerRadius::same(10))
+                                    .inner_margin(Margin::symmetric(14, 10))
                                     .show(ui, |ui| {
-                                        ui.set_min_width(game_card_w);
-                                        ui.label(
-                                            egui::RichText::new(t.folder_title)
-                                                .size(13.5)
-                                                .color(pal.text_primary)
-                                                .strong(),
+                                        let args_w = (card_inner_w - 28.0).max(160.0);
+                                        let edit_resp = ui.add(
+                                            egui::TextEdit::multiline(&mut self.cfg.launch_args)
+                                                .desired_rows(2)
+                                                .desired_width(args_w)
+                                                .frame(false)
+                                                .text_color(pal.text_primary)
+                                                .font(FontId::new(12.0, FontFamily::Monospace)),
                                         );
-                                        ui.add_space(6.0);
-                                        ui.horizontal(|ui| {
-                                            let browse_w = 78.0;
-                                            let input_w = (game_card_w - browse_w - 8.0).max(120.0);
-                                            egui::Frame::NONE
-                                                .fill(pal.input_bg)
-                                                .stroke(Stroke::new(1.0_f32, pal.input_border))
-                                                .corner_radius(CornerRadius::same(10))
-                                                .inner_margin(Margin::symmetric(10, 7))
-                                                .show(ui, |ui| {
-                                                    ui.add_sized(
-                                                        vec2(input_w - 20.0, 20.0),
-                                                        egui::TextEdit::singleline(
-                                                            &mut self.cfg.game_path,
-                                                        )
-                                                        .frame(false)
-                                                        .text_color(pal.text_primary)
-                                                        .font(FontId::new(
-                                                            11.5,
-                                                            FontFamily::Monospace,
-                                                        )),
-                                                    );
-                                                });
-
-                                            let (br_r, br_resp) = ui.allocate_exact_size(
-                                                vec2(browse_w, 34.0),
-                                                Sense::click(),
-                                            );
-                                            if br_resp.hovered() {
-                                                ui.ctx().set_cursor_icon(CursorIcon::PointingHand);
-                                            }
-                                            ui.painter().rect(
-                                                br_r,
-                                                10.0,
-                                                if br_resp.hovered() {
-                                                    pal.btn_sec_hover
-                                                } else {
-                                                    pal.btn_sec_bg
-                                                },
-                                                Stroke::new(1.0_f32, pal.btn_sec_border),
-                                                StrokeKind::Inside,
-                                            );
-                                            ui.painter().text(
-                                                br_r.center(),
-                                                Align2::CENTER_CENTER,
-                                                t.browse_btn,
-                                                FontId::new(
-                                                    12.0,
-                                                    FontFamily::Name("InterBold".into()),
-                                                ),
-                                                pal.text_primary,
-                                            );
-                                            if br_resp.clicked() {
-                                                spawn_folder_picker(
-                                                    self.tx.clone(),
-                                                    ctx.clone(),
-                                                    self.cfg.game_path.clone(),
-                                                );
-                                            }
-                                        });
-
-                                        if let Some(det) = &self.detected_dir {
-                                            ui.add_space(4.0);
-                                            ui.add(
-                                                egui::Label::new(
-                                                    egui::RichText::new(format!(
-                                                        "{} {}",
-                                                        t.folder_auto_prefix, det
-                                                    ))
-                                                    .size(11.0)
-                                                    .color(pal.text_muted),
-                                                )
-                                                .truncate(),
-                                            );
+                                        if edit_resp.changed()
+                                            && self.cfg.launch_args.contains(['\r', '\n'])
+                                        {
+                                            self.cfg.launch_args = self
+                                                .cfg
+                                                .launch_args
+                                                .replace(['\r', '\n'], " ");
                                         }
                                     });
 
+                                ui.add_space(8.0);
+                                ui.add(
+                                    egui::Label::new(
+                                        egui::RichText::new(format_ram_hint(
+                                            self.lang(),
+                                            self.ram_gb,
+                                        ))
+                                        .size(12.0)
+                                        .color(pal.text_muted),
+                                    )
+                                    .wrap(),
+                                );
                                 ui.add_space(10.0);
 
-                                egui::Frame::NONE
-                                    .fill(pal.card_bg)
-                                    .stroke(Stroke::new(1.0_f32, pal.card_border))
-                                    .corner_radius(CornerRadius::same(14))
-                                    .inner_margin(Margin::same(14))
-                                    .show(ui, |ui| {
-                                        ui.set_min_width(game_card_w);
-                                        ui.label(
-                                            egui::RichText::new(t.launch_title)
-                                                .size(13.5)
-                                                .color(pal.text_primary)
-                                                .strong(),
+                                ui.horizontal_wrapped(|ui| {
+                                    ui.spacing_mut().item_spacing = vec2(8.0, 8.0);
+                                    let presets = [
+                                        (
+                                            t.preset_4,
+                                            "-window-mode exclusive -nolog -gc.buffer 256 -force-d3d11",
+                                        ),
+                                        (
+                                            t.preset_8,
+                                            "-window-mode exclusive -nolog -gc.buffer 1024 -force-d3d11 -high -malloc=system",
+                                        ),
+                                        (
+                                            t.preset_fps,
+                                            "-window-mode exclusive -nolog -gc.buffer 2048 -high -malloc=system -graphics.waves 0 -effects.maxgibs 0",
+                                        ),
+                                        (t.preset_clear, ""),
+                                    ];
+                                    for (lbl, val) in presets {
+                                        let g = ui.painter().layout_no_wrap(
+                                            lbl.to_string(),
+                                            FontId::new(12.0, FontFamily::Name("InterBold".into())),
+                                            pal.text_primary,
                                         );
-                                        ui.add_space(6.0);
-                                        egui::Frame::NONE
-                                            .fill(pal.input_bg)
-                                            .stroke(Stroke::new(1.0_f32, pal.input_border))
-                                            .corner_radius(CornerRadius::same(10))
-                                            .inner_margin(Margin::symmetric(10, 7))
-                                            .show(ui, |ui| {
-                                                ui.add_sized(
-                                                    vec2((game_card_w - 20.0).max(120.0), 20.0),
-                                                    egui::TextEdit::singleline(
-                                                        &mut self.cfg.launch_args,
-                                                    )
-                                                    .frame(false)
-                                                    .text_color(pal.text_primary)
-                                                    .font(FontId::new(11.5, FontFamily::Monospace)),
-                                                );
-                                            });
-
-                                        ui.add_space(5.0);
-                                        ui.label(
-                                            egui::RichText::new(format_ram_hint(
-                                                self.lang(),
-                                                self.ram_gb,
-                                            ))
-                                            .size(11.0)
-                                            .color(pal.text_muted),
+                                        let (pr, presp) = ui.allocate_exact_size(
+                                            vec2(g.size().x + 28.0, 32.0),
+                                            Sense::click(),
                                         );
-                                        ui.add_space(6.0);
-
-                                        ui.horizontal(|ui| {
-                                            ui.spacing_mut().item_spacing.x = 6.0;
-                                            let presets = [
-                                                (
-                                                    t.preset_4,
-                                                    "-window-mode exclusive -nolog -gc.buffer 256 -force-d3d11",
-                                                ),
-                                                (
-                                                    t.preset_8,
-                                                    "-window-mode exclusive -nolog -gc.buffer 1024 -force-d3d11 -high -malloc=system",
-                                                ),
-                                                (
-                                                    t.preset_fps,
-                                                    "-window-mode exclusive -nolog -gc.buffer 2048 -high -malloc=system -graphics.waves 0 -effects.maxgibs 0",
-                                                ),
-                                                (t.preset_clear, ""),
-                                            ];
-                                            for (lbl, val) in presets {
-                                                let g = ui.painter().layout_no_wrap(
-                                                    lbl.to_string(),
-                                                    FontId::new(11.5, FontFamily::Proportional),
-                                                    pal.text_primary,
-                                                );
-                                                let (pr, presp) = ui.allocate_exact_size(
-                                                    vec2(g.size().x + 22.0, 28.0),
-                                                    Sense::click(),
-                                                );
-                                                if presp.hovered() {
-                                                    ui.ctx()
-                                                        .set_cursor_icon(CursorIcon::PointingHand);
-                                                }
-                                                ui.painter().rect(
-                                                    pr,
-                                                    8.0,
-                                                    if presp.hovered() {
-                                                        pal.btn_sec_hover
-                                                    } else {
-                                                        pal.btn_sec_bg
-                                                    },
-                                                    Stroke::new(1.0_f32, pal.btn_sec_border),
-                                                    StrokeKind::Inside,
-                                                );
-                                                ui.painter().text(
-                                                    pr.center(),
-                                                    Align2::CENTER_CENTER,
-                                                    lbl,
-                                                    FontId::new(11.5, FontFamily::Proportional),
-                                                    if val.is_empty() {
-                                                        pal.text_muted
-                                                    } else {
-                                                        pal.text_primary
-                                                    },
-                                                );
-                                                if presp.clicked() {
-                                                    self.cfg.launch_args = val.to_string();
-                                                }
-                                            }
-                                        });
-
-                                        ui.add_space(6.0);
-                                        ui.collapsing(
-                                            egui::RichText::new(t.acc_meaning)
-                                                .size(11.5)
-                                                .color(pal.text_secondary),
-                                            |ui| {
-                                                ui.label(
-                                                    egui::RichText::new(format!(
-                                                        "-gc.buffer 2048 — {}",
-                                                        t.arg_gc
-                                                    ))
-                                                    .size(11.0)
-                                                    .color(pal.text_muted),
-                                                );
-                                                ui.label(
-                                                    egui::RichText::new(format!(
-                                                        "-high — {}",
-                                                        t.arg_high
-                                                    ))
-                                                    .size(11.0)
-                                                    .color(pal.text_muted),
-                                                );
-                                                ui.label(
-                                                    egui::RichText::new(format!(
-                                                        "-graphics.waves 0 — {}",
-                                                        t.arg_waves
-                                                    ))
-                                                    .size(11.0)
-                                                    .color(pal.text_muted),
-                                                );
+                                        if presp.hovered() {
+                                            ui.ctx().set_cursor_icon(CursorIcon::PointingHand);
+                                        }
+                                        ui.painter().rect_filled(
+                                            pr,
+                                            8.0,
+                                            if presp.hovered() {
+                                                pal.btn_sec_hover
+                                            } else {
+                                                pal.btn_sec_bg
                                             },
                                         );
-                                        ui.collapsing(
-                                            egui::RichText::new(t.acc_full_list)
-                                                .size(11.5)
-                                                .color(pal.text_secondary),
-                                            |ui| {
-                                                ui.label(
-                                                    egui::RichText::new(
-                                                        "-window-mode exclusive -nolog -gc.buffer 2048 -high -malloc=system -graphics.waves 0 -effects.maxgibs 0 -force-d3d11",
-                                                    )
-                                                    .size(11.0)
-                                                    .monospace()
-                                                    .color(pal.text_muted),
-                                                );
+                                        ui.painter().text(
+                                            pr.center(),
+                                            Align2::CENTER_CENTER,
+                                            lbl,
+                                            FontId::new(12.0, FontFamily::Name("InterBold".into())),
+                                            if val.is_empty() {
+                                                pal.text_muted
+                                            } else {
+                                                pal.text_primary
                                             },
                                         );
-                                    });
-                            }
-                        }
-                    });
+                                        if presp.clicked() {
+                                            self.cfg.launch_args = val.to_string();
+                                        }
+                                    }
+                                });
 
-                // Footer
-                ui.painter().line_segment(
-                    [footer_r.left_top(), footer_r.right_top()],
-                    Stroke::new(1.0_f32, pal.modal_border),
-                );
-                let mut f_ui = ui.new_child(
-                    egui::UiBuilder::new().max_rect(footer_r.shrink2(vec2(24.0, 12.0))),
-                );
-                f_ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                    ui.spacing_mut().item_spacing.x = 10.0;
+                                ui.add_space(8.0);
+                                ui.collapsing(
+                                    egui::RichText::new(t.acc_meaning)
+                                        .size(12.0)
+                                        .color(pal.text_secondary),
+                                    |ui| {
+                                        for line in [
+                                            format!("-gc.buffer 2048 — {}", t.arg_gc),
+                                            format!("-high — {}", t.arg_high),
+                                            format!("-graphics.waves 0 — {}", t.arg_waves),
+                                        ] {
+                                            ui.add(
+                                                egui::Label::new(
+                                                    egui::RichText::new(line)
+                                                        .size(11.5)
+                                                        .color(pal.text_muted),
+                                                )
+                                                .wrap(),
+                                            );
+                                        }
+                                    },
+                                );
+                                ui.collapsing(
+                                    egui::RichText::new(t.acc_full_list)
+                                        .size(12.0)
+                                        .color(pal.text_secondary),
+                                    |ui| {
+                                        ui.add(
+                                            egui::Label::new(
+                                                egui::RichText::new(
+                                                    "-window-mode exclusive -nolog -gc.buffer 2048 -high -malloc=system -graphics.waves 0 -effects.maxgibs 0 -force-d3d11",
+                                                )
+                                                .size(11.5)
+                                                .monospace()
+                                                .color(pal.text_muted),
+                                            )
+                                            .wrap(),
+                                        );
+                                    },
+                                );
+                            });
 
-                    let (sv_r, sv_resp) =
-                        ui.allocate_exact_size(vec2(108.0, 36.0), Sense::click());
-                    if sv_resp.hovered() {
-                        ui.ctx().set_cursor_icon(CursorIcon::PointingHand);
+                        ui.add_space(8.0);
                     }
-                    ui.painter().rect_filled(
-                        sv_r,
-                        10.0,
-                        if sv_resp.hovered() {
-                            pal.play_hover
-                        } else {
-                            pal.play_bg
-                        },
-                    );
-                    ui.painter().text(
-                        sv_r.center(),
-                        Align2::CENTER_CENTER,
-                        t.save_btn,
-                        FontId::new(12.5, FontFamily::Name("InterBold".into())),
-                        pal.play_text,
-                    );
-                    if sv_resp.clicked() {
-                        self.save_settings();
-                    }
-
-                    let (cn_r, cn_resp) =
-                        ui.allocate_exact_size(vec2(96.0, 36.0), Sense::click());
-                    if cn_resp.hovered() {
-                        ui.ctx().set_cursor_icon(CursorIcon::PointingHand);
-                    }
-                    ui.painter().rect(
-                        cn_r,
-                        10.0,
-                        if cn_resp.hovered() {
-                            pal.btn_sec_hover
-                        } else {
-                            pal.btn_sec_bg
-                        },
-                        Stroke::new(1.0_f32, pal.btn_sec_border),
-                        StrokeKind::Inside,
-                    );
-                    ui.painter().text(
-                        cn_r.center(),
-                        Align2::CENTER_CENTER,
-                        t.cancel_btn,
-                        FontId::new(12.5, FontFamily::Name("InterBold".into())),
-                        pal.text_primary,
-                    );
-                    if cn_resp.clicked() {
-                        self.cancel_settings();
-                    }
-                });
+                }
             });
+
+        // Pinned Bottom Action Bar (`Отмена` / `Сохранить`)
+        let mut f_ui =
+            ui.new_child(egui::UiBuilder::new().max_rect(footer_r.shrink2(vec2(36.0, 14.0))));
+        f_ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+            ui.spacing_mut().item_spacing.x = 12.0;
+
+            let sv_g = ui.painter().layout_no_wrap(
+                t.save_btn.to_string(),
+                FontId::new(13.0, FontFamily::Name("InterBold".into())),
+                pal.play_text,
+            );
+            let sv_w = (sv_g.size().x + 44.0).max(124.0);
+            let (sv_r, sv_resp) = ui.allocate_exact_size(vec2(sv_w, 40.0), Sense::click());
+            if sv_resp.hovered() {
+                ui.ctx().set_cursor_icon(CursorIcon::PointingHand);
+            }
+            ui.painter().rect_filled(
+                sv_r,
+                10.0,
+                if sv_resp.hovered() {
+                    pal.play_hover
+                } else {
+                    pal.play_bg
+                },
+            );
+            ui.painter().text(
+                sv_r.center(),
+                Align2::CENTER_CENTER,
+                t.save_btn,
+                FontId::new(13.0, FontFamily::Name("InterBold".into())),
+                pal.play_text,
+            );
+            if sv_resp.clicked() {
+                self.save_settings();
+            }
+
+            let cn_g = ui.painter().layout_no_wrap(
+                t.cancel_btn.to_string(),
+                FontId::new(13.0, FontFamily::Name("InterBold".into())),
+                pal.text_primary,
+            );
+            let cn_w = (cn_g.size().x + 40.0).max(110.0);
+            let (cn_r, cn_resp) = ui.allocate_exact_size(vec2(cn_w, 40.0), Sense::click());
+            if cn_resp.hovered() {
+                ui.ctx().set_cursor_icon(CursorIcon::PointingHand);
+            }
+            ui.painter().rect_filled(
+                cn_r,
+                10.0,
+                if cn_resp.hovered() {
+                    pal.btn_sec_hover
+                } else {
+                    pal.btn_sec_bg
+                },
+            );
+            ui.painter().text(
+                cn_r.center(),
+                Align2::CENTER_CENTER,
+                t.cancel_btn,
+                FontId::new(13.0, FontFamily::Name("InterBold".into())),
+                pal.text_primary,
+            );
+            if cn_resp.clicked() {
+                self.cancel_settings();
+            }
+        });
     }
 
     fn draw_toast(&mut self, ctx: &Context, full_rect: Rect, pal: &Palette) {
@@ -2800,7 +2795,6 @@ impl VeilLauncherApp {
             .show(ctx, |ui| {
                 egui::Frame::NONE
                     .fill(pal.toast_bg)
-                    .stroke(Stroke::new(1.0_f32, pal.glass_border))
                     .corner_radius(CornerRadius::same(11))
                     .inner_margin(Margin::symmetric(14, 9))
                     .show(ui, |ui| {
@@ -2817,6 +2811,7 @@ impl VeilLauncherApp {
 
 impl eframe::App for VeilLauncherApp {
     fn update(&mut self, ctx: &Context, _frame: &mut eframe::Frame) {
+        self.refresh_icons_for_ppp(ctx);
         self.poll_events(ctx);
 
         let now = Instant::now();
@@ -2868,52 +2863,54 @@ impl eframe::App for VeilLauncherApp {
             .show(ctx, |ui| {
                 self.draw_wallpaper_layer(ui.painter(), screen_rect, &pal);
 
-                let sidebar_w = 68.0;
-                let sidebar_rect =
-                    Rect::from_min_size(screen_rect.min, vec2(sidebar_w, screen_rect.height()));
-                self.draw_sidebar(ui, sidebar_rect, screen_rect, &pal);
+                if self.settings_open {
+                    self.draw_settings_screen(ui, ctx, screen_rect, &pal);
+                } else {
+                    let sidebar_w = 68.0;
+                    let sidebar_rect =
+                        Rect::from_min_size(screen_rect.min, vec2(sidebar_w, screen_rect.height()));
+                    self.draw_sidebar(ui, sidebar_rect, screen_rect, &pal);
 
-                let main_rect = Rect::from_min_max(
-                    pos2(screen_rect.left() + sidebar_w, screen_rect.top()),
-                    screen_rect.max,
-                );
-                let padded = main_rect.shrink2(vec2(38.0, 18.0));
-
-                let mut main_ui = ui.new_child(egui::UiBuilder::new().max_rect(padded));
-                main_ui.with_layout(Layout::top_down(Align::Min), |ui| {
-                    self.draw_top_bar(ui, ctx, screen_rect, &pal);
-
-                    let bottom_total_h = 92.0 + 10.0 + 58.0 + 6.0;
-                    let hero_h = 158.0;
-                    let free_space = (ui.available_height() - bottom_total_h - hero_h).max(16.0);
-
-                    let top_gap = free_space * 0.5;
-                    let (_, gap1_resp) = ui.allocate_exact_size(
-                        vec2(ui.available_width(), top_gap),
-                        Sense::click_and_drag(),
+                    let main_rect = Rect::from_min_max(
+                        pos2(screen_rect.left() + sidebar_w, screen_rect.top()),
+                        screen_rect.max,
                     );
-                    if gap1_resp.drag_started_by(egui::PointerButton::Primary) && !self.settings_open
-                    {
-                        ctx.send_viewport_cmd(ViewportCommand::StartDrag);
-                    }
+                    let padded = main_rect.shrink2(vec2(38.0, 18.0));
 
-                    self.draw_hero(ui, ctx, screen_rect, &pal);
+                    let mut main_ui = ui.new_child(egui::UiBuilder::new().max_rect(padded));
+                    main_ui.with_layout(Layout::top_down(Align::Min), |ui| {
+                        self.draw_top_bar(ui, ctx, screen_rect, &pal);
 
-                    let bot_gap = (ui.available_height() - bottom_total_h).max(8.0);
-                    let (_, gap2_resp) = ui.allocate_exact_size(
-                        vec2(ui.available_width(), bot_gap),
-                        Sense::click_and_drag(),
-                    );
-                    if gap2_resp.drag_started_by(egui::PointerButton::Primary) && !self.settings_open
-                    {
-                        ctx.send_viewport_cmd(ViewportCommand::StartDrag);
-                    }
+                        let bottom_total_h = 92.0 + 10.0 + 58.0 + 6.0;
+                        let hero_h = 158.0;
+                        let free_space =
+                            (ui.available_height() - bottom_total_h - hero_h).max(16.0);
 
-                    self.draw_bottom_cards(ui, screen_rect, &pal);
-                });
+                        let top_gap = free_space * 0.5;
+                        let (_, gap1_resp) = ui.allocate_exact_size(
+                            vec2(ui.available_width(), top_gap),
+                            Sense::click_and_drag(),
+                        );
+                        if gap1_resp.drag_started_by(egui::PointerButton::Primary) {
+                            ctx.send_viewport_cmd(ViewportCommand::StartDrag);
+                        }
+
+                        self.draw_hero(ui, ctx, screen_rect, &pal);
+
+                        let bot_gap = (ui.available_height() - bottom_total_h).max(8.0);
+                        let (_, gap2_resp) = ui.allocate_exact_size(
+                            vec2(ui.available_width(), bot_gap),
+                            Sense::click_and_drag(),
+                        );
+                        if gap2_resp.drag_started_by(egui::PointerButton::Primary) {
+                            ctx.send_viewport_cmd(ViewportCommand::StartDrag);
+                        }
+
+                        self.draw_bottom_cards(ui, screen_rect, &pal);
+                    });
+                }
             });
 
-        self.draw_settings_modal(ctx, screen_rect, &pal);
         self.draw_toast(ctx, screen_rect, &pal);
         self.draw_intro_splash(ctx, screen_rect);
     }
