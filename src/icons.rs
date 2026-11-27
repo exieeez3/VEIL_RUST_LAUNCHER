@@ -212,8 +212,9 @@ pub fn generate_intro_ghost_textures() -> (ColorImage, ColorImage, ColorImage) {
     (sharp_ci, appear_blur_ci, glow_halo_ci)
 }
 
-/// Creates a downsampled + Gaussian-blurred copy of a wallpaper ColorImage for real frosted glass!
-pub fn make_frosted_wallpaper(src: &ColorImage) -> ColorImage {
+/// Creates pre-composited dark & light Gaussian-blurred frosted glass textures `(dark_frosted, light_frosted)`
+/// so frosted UI blocks render in a SINGLE anti-aliased pass with ZERO glowing border/fringe!
+pub fn make_frosted_wallpapers(src: &ColorImage) -> (ColorImage, ColorImage) {
     let sw = src.size[0];
     let sh = src.size[1];
     let dw = (sw / 4).max(64);
@@ -244,8 +245,35 @@ pub fn make_frosted_wallpaper(src: &ColorImage) -> ColorImage {
         }
     }
 
-    blur_rgba(&mut raw, dw, dh, 7);
-    ColorImage::from_rgba_unmultiplied([dw, dh], &raw)
+    blur_rgba(&mut raw, dw, dh, 8);
+
+    // Pre-composite smoky dark glass (rgba(10, 10, 12, 0.72) over blurred wallpaper)
+    // and clean light glass (rgba(255, 255, 255, 0.80) over blurred wallpaper)
+    let mut dark_raw = vec![0u8; dw * dh * 4];
+    let mut light_raw = vec![0u8; dw * dh * 4];
+    for i in 0..(dw * dh) {
+        let p = i * 4;
+        let r = raw[p] as f32;
+        let g = raw[p + 1] as f32;
+        let b = raw[p + 2] as f32;
+
+        // Dark smoky glass (matches sidebar & facts block across both dark and bright wallpapers)
+        dark_raw[p] = (r * 0.26 + 10.0 * 0.74).round().clamp(0.0, 255.0) as u8;
+        dark_raw[p + 1] = (g * 0.26 + 10.0 * 0.74).round().clamp(0.0, 255.0) as u8;
+        dark_raw[p + 2] = (b * 0.26 + 11.0 * 0.74).round().clamp(0.0, 255.0) as u8;
+        dark_raw[p + 3] = 255;
+
+        // Light frosted glass
+        light_raw[p] = (r * 0.20 + 255.0 * 0.80).round().clamp(0.0, 255.0) as u8;
+        light_raw[p + 1] = (g * 0.20 + 255.0 * 0.80).round().clamp(0.0, 255.0) as u8;
+        light_raw[p + 2] = (b * 0.20 + 255.0 * 0.80).round().clamp(0.0, 255.0) as u8;
+        light_raw[p + 3] = 255;
+    }
+
+    (
+        ColorImage::from_rgba_unmultiplied([dw, dh], &dark_raw),
+        ColorImage::from_rgba_unmultiplied([dw, dh], &light_raw),
+    )
 }
 
 pub fn draw_play_triangle(painter: &Painter, center: Pos2, size: f32, color: Color32) {

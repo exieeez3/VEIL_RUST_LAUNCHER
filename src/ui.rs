@@ -9,13 +9,13 @@ use crate::config::{
 };
 use crate::i18n::{format_ram_hint, texts, Lang};
 use crate::icons::{
-    self, generate_intro_ghost_textures, make_frosted_wallpaper, rasterize_svg_exact, SVG_CART,
+    self, generate_intro_ghost_textures, make_frosted_wallpapers, rasterize_svg_exact, SVG_CART,
     SVG_DISCORD, SVG_GEAR, SVG_SIDEBAR_GHOST, SVG_TELEGRAM, SVG_VK,
 };
 use egui::{
     pos2, vec2, Align, Align2, Color32, ColorImage, Context, CornerRadius, CursorIcon, FontFamily,
     FontId, Id, Key, Layout, Margin, Mesh, Order, Painter, Pos2, Rect, Response, Sense, Shape,
-    Stroke, StrokeKind, TextureHandle, TextureOptions, Ui, Vec2, ViewportCommand,
+    Stroke, TextureHandle, TextureOptions, Ui, Vec2, ViewportCommand,
 };
 use std::sync::mpsc::{self, Receiver, Sender};
 use std::time::{Duration, Instant};
@@ -43,6 +43,12 @@ static WALLPAPER_BYTES: [&[u8]; 18] = [
     include_bytes!("../assets/wallpapers/18-submarine-sonar.jpg"),
 ];
 
+struct WallpaperEntry {
+    sharp: TextureHandle,
+    frosted_dark: TextureHandle,
+    frosted_light: TextureHandle,
+}
+
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum SettingsTab {
     Appearance,
@@ -58,12 +64,10 @@ enum StatusMode {
     Launching,
 }
 
-/// Deep obsidian / crisp light slate palette — ZERO borders anywhere.
+/// Pure neutral near-black / crisp light palette — ZERO bluish cast, ZERO borders.
 struct Palette {
     dark: bool,
     window_bg: Color32,
-    glass_tint: Color32,
-    ctrl_tint: Color32,
     ctrl_hover: Color32,
     text_primary: Color32,
     text_secondary: Color32,
@@ -75,8 +79,8 @@ struct Palette {
     progress_track: Color32,
     progress_fill: Color32,
     emerald: Color32,
-    settings_nav_tint: Color32,
-    settings_main_tint: Color32,
+    settings_nav_bg: Color32,
+    settings_main_bg: Color32,
     card_bg: Color32,
     input_bg: Color32,
     btn_sec_bg: Color32,
@@ -91,55 +95,52 @@ impl Palette {
         if dark {
             Self {
                 dark: true,
-                window_bg: Color32::from_rgb(9, 11, 15),
-                glass_tint: Color32::from_rgba_unmultiplied(9, 11, 16, 126),
-                ctrl_tint: Color32::from_rgba_unmultiplied(12, 15, 22, 124),
-                ctrl_hover: Color32::from_rgba_unmultiplied(255, 255, 255, 22),
-                text_primary: Color32::from_rgb(244, 246, 250),
-                text_secondary: Color32::from_rgb(212, 216, 224),
-                text_muted: Color32::from_rgb(148, 158, 174),
-                text_subtle: Color32::from_rgb(104, 114, 130),
-                play_bg: Color32::from_rgb(244, 246, 250),
+                // Pure neutral near-black (R == G == B, zero blue tint!)
+                window_bg: Color32::from_rgb(12, 12, 12),
+                ctrl_hover: Color32::from_rgba_unmultiplied(255, 255, 255, 20),
+                text_primary: Color32::from_rgb(245, 245, 245),
+                text_secondary: Color32::from_rgb(212, 212, 212),
+                text_muted: Color32::from_rgb(150, 150, 150),
+                text_subtle: Color32::from_rgb(106, 106, 106),
+                play_bg: Color32::from_rgb(245, 245, 245),
                 play_hover: Color32::from_rgb(255, 255, 255),
-                play_text: Color32::from_rgb(10, 12, 16),
+                play_text: Color32::from_rgb(12, 12, 12),
                 progress_track: Color32::from_rgba_unmultiplied(255, 255, 255, 24),
                 progress_fill: Color32::from_rgb(255, 255, 255),
                 emerald: Color32::from_rgb(52, 211, 153),
-                // Deep cool obsidian Mica tint over blurred wallpaper (no muddy warm-gray!)
-                settings_nav_tint: Color32::from_rgba_unmultiplied(7, 9, 13, 242),
-                settings_main_tint: Color32::from_rgba_unmultiplied(11, 13, 19, 232),
-                card_bg: Color32::from_rgba_unmultiplied(20, 24, 33, 215),
-                input_bg: Color32::from_rgba_unmultiplied(9, 11, 16, 235),
-                btn_sec_bg: Color32::from_rgb(31, 37, 49),
-                btn_sec_hover: Color32::from_rgb(43, 50, 66),
-                seg_bg: Color32::from_rgba_unmultiplied(9, 11, 16, 235),
-                seg_active: Color32::from_rgb(36, 43, 57),
-                toast_bg: Color32::from_rgba_unmultiplied(14, 17, 24, 244),
+                // Settings: pure neutral near-black ("чёрный, но не совсем", без синевы!)
+                settings_nav_bg: Color32::from_rgb(11, 11, 11),
+                settings_main_bg: Color32::from_rgb(16, 16, 16),
+                card_bg: Color32::from_rgb(24, 24, 24),
+                input_bg: Color32::from_rgb(12, 12, 12),
+                btn_sec_bg: Color32::from_rgb(36, 36, 36),
+                btn_sec_hover: Color32::from_rgb(48, 48, 48),
+                seg_bg: Color32::from_rgb(12, 12, 12),
+                seg_active: Color32::from_rgb(40, 40, 40),
+                toast_bg: Color32::from_rgba_unmultiplied(20, 20, 20, 245),
             }
         } else {
             Self {
                 dark: false,
-                window_bg: Color32::from_rgb(241, 245, 249),
-                glass_tint: Color32::from_rgba_unmultiplied(255, 255, 255, 182),
-                ctrl_tint: Color32::from_rgba_unmultiplied(255, 255, 255, 206),
-                ctrl_hover: Color32::from_rgba_unmultiplied(15, 23, 42, 18),
-                text_primary: Color32::from_rgb(15, 23, 42),
-                text_secondary: Color32::from_rgb(30, 41, 59),
-                text_muted: Color32::from_rgb(71, 85, 105),
-                text_subtle: Color32::from_rgb(100, 116, 139),
-                play_bg: Color32::from_rgb(15, 23, 42),
-                play_hover: Color32::from_rgb(30, 41, 59),
+                window_bg: Color32::from_rgb(242, 244, 247),
+                ctrl_hover: Color32::from_rgba_unmultiplied(15, 23, 42, 16),
+                text_primary: Color32::from_rgb(18, 18, 20),
+                text_secondary: Color32::from_rgb(42, 42, 46),
+                text_muted: Color32::from_rgb(96, 96, 104),
+                text_subtle: Color32::from_rgb(130, 130, 138),
+                play_bg: Color32::from_rgb(18, 18, 20),
+                play_hover: Color32::from_rgb(36, 36, 40),
                 play_text: Color32::from_rgb(255, 255, 255),
-                progress_track: Color32::from_rgba_unmultiplied(15, 23, 42, 28),
-                progress_fill: Color32::from_rgb(15, 23, 42),
+                progress_track: Color32::from_rgba_unmultiplied(18, 18, 20, 28),
+                progress_fill: Color32::from_rgb(18, 18, 20),
                 emerald: Color32::from_rgb(16, 185, 129),
-                settings_nav_tint: Color32::from_rgba_unmultiplied(233, 239, 247, 244),
-                settings_main_tint: Color32::from_rgba_unmultiplied(243, 246, 251, 238),
-                card_bg: Color32::from_rgba_unmultiplied(255, 255, 255, 242),
-                input_bg: Color32::from_rgb(237, 242, 248),
-                btn_sec_bg: Color32::from_rgb(228, 234, 243),
-                btn_sec_hover: Color32::from_rgb(216, 225, 237),
-                seg_bg: Color32::from_rgb(228, 234, 243),
+                settings_nav_bg: Color32::from_rgb(235, 237, 240),
+                settings_main_bg: Color32::from_rgb(244, 245, 247),
+                card_bg: Color32::from_rgb(255, 255, 255),
+                input_bg: Color32::from_rgb(238, 240, 243),
+                btn_sec_bg: Color32::from_rgb(228, 230, 235),
+                btn_sec_hover: Color32::from_rgb(216, 219, 226),
+                seg_bg: Color32::from_rgb(232, 234, 238),
                 seg_active: Color32::from_rgb(255, 255, 255),
                 toast_bg: Color32::from_rgba_unmultiplied(255, 255, 255, 248),
             }
@@ -185,18 +186,18 @@ fn cubic_bezier_1d(x1: f32, y1: f32, x2: f32, y2: f32, t: f32) -> f32 {
     sample_y(u)
 }
 
-/// Builds smooth rounded-rectangle boundary points (used for real frosted-glass textured meshes).
-fn rounded_rect_pts(rect: Rect, radius: f32) -> Vec<Pos2> {
+/// Generates smooth `(point, outward_normal)` pairs around a rounded rectangle for hardware-feathered AA meshes.
+fn rounded_rect_ring(rect: Rect, radius: f32) -> Vec<(Pos2, Vec2)> {
     let r = radius.min(rect.width() * 0.5).min(rect.height() * 0.5);
     if r <= 0.5 {
         return vec![
-            rect.left_top(),
-            rect.right_top(),
-            rect.right_bottom(),
-            rect.left_bottom(),
+            (rect.left_top(), vec2(-0.7071, -0.7071)),
+            (rect.right_top(), vec2(0.7071, -0.7071)),
+            (rect.right_bottom(), vec2(0.7071, 0.7071)),
+            (rect.left_bottom(), vec2(-0.7071, 0.7071)),
         ];
     }
-    let mut pts = Vec::with_capacity(36);
+    let mut out = Vec::with_capacity(52);
     let corners = [
         (
             pos2(rect.right() - r, rect.top() + r),
@@ -219,13 +220,15 @@ fn rounded_rect_pts(rect: Rect, radius: f32) -> Vec<Pos2> {
             1.5 * std::f32::consts::PI,
         ),
     ];
+    let steps = 10;
     for (c, a0, a1) in corners {
-        for i in 0..=6 {
-            let a = a0 + (a1 - a0) * (i as f32 / 6.0);
-            pts.push(pos2(c.x + a.cos() * r, c.y + a.sin() * r));
+        for i in 0..=steps {
+            let a = a0 + (a1 - a0) * (i as f32 / steps as f32);
+            let n = vec2(a.cos(), a.sin());
+            out.push((c + n * r, n));
         }
     }
-    pts
+    out
 }
 
 pub struct VeilLauncherApp {
@@ -238,9 +241,8 @@ pub struct VeilLauncherApp {
     detected_dir: Option<String>,
     system_dark: bool,
 
-    // Wallpapers: sharp + Gaussian-blurred pair per slide for real backdrop-filter blur!
-    wallpapers: Vec<Option<(TextureHandle, TextureHandle)>>,
-    wp_rx: Receiver<(usize, ColorImage, ColorImage)>,
+    wallpapers: Vec<Option<WallpaperEntry>>,
+    wp_rx: Receiver<(usize, ColorImage, ColorImage, ColorImage)>,
 
     // Crisp 1:1 device-pixel SVG textures
     icons_ppp: f32,
@@ -361,13 +363,21 @@ impl VeilLauncherApp {
             TextureOptions::LINEAR,
         );
 
-        let mut wallpapers: Vec<Option<(TextureHandle, TextureHandle)>> =
-            (0..18).map(|_| None).collect();
+        let mut wallpapers: Vec<Option<WallpaperEntry>> = (0..18).map(|_| None).collect();
         if let Some(ci0) = decode_image_bytes(WALLPAPER_BYTES[0]) {
-            let blur0 = make_frosted_wallpaper(&ci0);
-            let t_sharp = cc.egui_ctx.load_texture("wp_0", ci0, TextureOptions::LINEAR);
-            let t_blur = cc.egui_ctx.load_texture("wp_blur_0", blur0, TextureOptions::LINEAR);
-            wallpapers[0] = Some((t_sharp, t_blur));
+            let (fd0, fl0) = make_frosted_wallpapers(&ci0);
+            let sharp = cc.egui_ctx.load_texture("wp_0", ci0, TextureOptions::LINEAR);
+            let frosted_dark =
+                cc.egui_ctx
+                    .load_texture("wp_fd_0", fd0, TextureOptions::LINEAR);
+            let frosted_light =
+                cc.egui_ctx
+                    .load_texture("wp_fl_0", fl0, TextureOptions::LINEAR);
+            wallpapers[0] = Some(WallpaperEntry {
+                sharp,
+                frosted_dark,
+                frosted_light,
+            });
         }
 
         let (wp_tx, wp_rx) = mpsc::channel();
@@ -375,8 +385,8 @@ impl VeilLauncherApp {
         std::thread::spawn(move || {
             for (i, bytes) in WALLPAPER_BYTES.iter().enumerate().skip(1) {
                 if let Some(ci) = decode_image_bytes(bytes) {
-                    let blur_ci = make_frosted_wallpaper(&ci);
-                    let _ = wp_tx.send((i, ci, blur_ci));
+                    let (fd, fl) = make_frosted_wallpapers(&ci);
+                    let _ = wp_tx.send((i, ci, fd, fl));
                     ctx_wp.request_repaint();
                 }
             }
@@ -543,12 +553,18 @@ impl VeilLauncherApp {
     }
 
     fn poll_events(&mut self, ctx: &Context) {
-        while let Ok((idx, sharp_ci, blur_ci)) = self.wp_rx.try_recv() {
+        while let Ok((idx, sharp_ci, fd_ci, fl_ci)) = self.wp_rx.try_recv() {
             if idx < self.wallpapers.len() {
-                let ts = ctx.load_texture(format!("wp_{}", idx), sharp_ci, TextureOptions::LINEAR);
-                let tb =
-                    ctx.load_texture(format!("wp_blur_{}", idx), blur_ci, TextureOptions::LINEAR);
-                self.wallpapers[idx] = Some((ts, tb));
+                let sharp = ctx.load_texture(format!("wp_{}", idx), sharp_ci, TextureOptions::LINEAR);
+                let frosted_dark =
+                    ctx.load_texture(format!("wp_fd_{}", idx), fd_ci, TextureOptions::LINEAR);
+                let frosted_light =
+                    ctx.load_texture(format!("wp_fl_{}", idx), fl_ci, TextureOptions::LINEAR);
+                self.wallpapers[idx] = Some(WallpaperEntry {
+                    sharp,
+                    frosted_dark,
+                    frosted_light,
+                });
             }
         }
 
@@ -649,18 +665,20 @@ impl VeilLauncherApp {
         Rect::from_min_max(pos2(u0, v0), pos2(u0 + uw, v0 + uh))
     }
 
-    /// Draws a REAL frosted-glass rounded panel by sampling the Gaussian-blurred wallpaper texture
-    /// at exact screen-space UVs, then applying the translucent glass tint (zero borders!).
+    /// Draws a unified smoky frosted-glass block (identical material across Sidebar, Facts, Status,
+    /// Verify button, MAIN/COMBAT pills, and Top Capsules) using a SINGLE pre-composited texture
+    /// and a `1px` anti-aliased feather skirt — ZERO glowing border/halo on rounded edges!
     fn draw_frosted_panel(
         &self,
         painter: &Painter,
         panel_rect: Rect,
         rounding: f32,
         screen_rect: Rect,
-        tint: Color32,
+        dark: bool,
     ) {
-        let pts = rounded_rect_pts(panel_rect, rounding);
+        let ring = rounded_rect_ring(panel_rect, rounding);
         let center = panel_rect.center();
+        let feather = if rounding > 0.5 { 0.55 } else { 0.0 };
 
         let map_screen_to_uv = |p: Pos2, uv_bounds: Rect| -> Pos2 {
             let sx = ((p.x - screen_rect.left()) / screen_rect.width().max(1.0)).clamp(0.0, 1.0);
@@ -671,25 +689,63 @@ impl VeilLauncherApp {
             )
         };
 
-        let draw_blur_mesh = |blur_tex: &TextureHandle, alpha: f32, zoom: f32| {
-            let uv_b = Self::cover_uv_rect(blur_tex.size_vec2(), screen_rect, zoom);
-            let mut mesh = Mesh::with_texture(blur_tex.id());
-            let c = Color32::from_rgba_unmultiplied(255, 255, 255, (alpha * 255.0) as u8);
+        let draw_frosted_mesh = |entry: &WallpaperEntry, alpha: f32, zoom: f32| {
+            let tex = if dark {
+                &entry.frosted_dark
+            } else {
+                &entry.frosted_light
+            };
+            let uv_b = Self::cover_uv_rect(tex.size_vec2(), screen_rect, zoom);
+            let mut mesh = Mesh::with_texture(tex.id());
+            let c_in = Color32::from_rgba_unmultiplied(255, 255, 255, (alpha * 255.0) as u8);
+
+            // Vertex 0: center
             mesh.vertices.push(egui::epaint::Vertex {
                 pos: center,
                 uv: map_screen_to_uv(center, uv_b),
-                color: c,
+                color: c_in,
             });
-            for &pt in &pts {
-                mesh.vertices.push(egui::epaint::Vertex {
-                    pos: pt,
-                    uv: map_screen_to_uv(pt, uv_b),
-                    color: c,
-                });
-            }
-            let n = pts.len() as u32;
-            for i in 0..n {
-                mesh.add_triangle(0, 1 + i, 1 + ((i + 1) % n));
+
+            let n = ring.len() as u32;
+            if feather > 0.0 {
+                // Inner opaque ring (1..=n) + outer transparent AA skirt (n+1..=2n)
+                for &(pt, norm) in &ring {
+                    let p_in = pt - norm * feather;
+                    mesh.vertices.push(egui::epaint::Vertex {
+                        pos: p_in,
+                        uv: map_screen_to_uv(p_in, uv_b),
+                        color: c_in,
+                    });
+                }
+                for &(pt, norm) in &ring {
+                    let p_out = pt + norm * feather;
+                    mesh.vertices.push(egui::epaint::Vertex {
+                        pos: p_out,
+                        uv: map_screen_to_uv(p_out, uv_b),
+                        color: Color32::TRANSPARENT,
+                    });
+                }
+                for i in 0..n {
+                    let next = (i + 1) % n;
+                    let i_in = 1 + i;
+                    let next_in = 1 + next;
+                    let i_out = 1 + n + i;
+                    let next_out = 1 + n + next;
+                    mesh.add_triangle(0, i_in, next_in);
+                    mesh.add_triangle(i_in, i_out, next_out);
+                    mesh.add_triangle(i_in, next_out, next_in);
+                }
+            } else {
+                for &(pt, _) in &ring {
+                    mesh.vertices.push(egui::epaint::Vertex {
+                        pos: pt,
+                        uv: map_screen_to_uv(pt, uv_b),
+                        color: c_in,
+                    });
+                }
+                for i in 0..n {
+                    mesh.add_triangle(0, 1 + i, 1 + ((i + 1) % n));
+                }
             }
             painter.add(mesh);
         };
@@ -699,17 +755,15 @@ impl VeilLauncherApp {
             1.04 - 0.04 * (self.slide_changed_at.elapsed().as_secs_f32() / 7.0).clamp(0.0, 1.0);
 
         if fade_t < 1.0 && self.prev_slide != self.curr_slide {
-            if let Some(Some((_, prev_blur))) = self.wallpapers.get(self.prev_slide) {
-                draw_blur_mesh(prev_blur, 1.0, 1.0);
+            if let Some(Some(prev_entry)) = self.wallpapers.get(self.prev_slide) {
+                draw_frosted_mesh(prev_entry, 1.0, 1.0);
             }
         }
-        if let Some(Some((_, curr_blur))) = self.wallpapers.get(self.curr_slide) {
-            draw_blur_mesh(curr_blur, fade_t, zoom_curr);
-        } else if let Some(Some((_, first_blur))) = self.wallpapers.first() {
-            draw_blur_mesh(first_blur, 1.0, 1.0);
+        if let Some(Some(curr_entry)) = self.wallpapers.get(self.curr_slide) {
+            draw_frosted_mesh(curr_entry, fade_t, zoom_curr);
+        } else if let Some(Some(first_entry)) = self.wallpapers.first() {
+            draw_frosted_mesh(first_entry, 1.0, 1.0);
         }
-
-        painter.rect_filled(panel_rect, rounding, tint);
     }
 
     fn draw_wallpaper_layer(&self, painter: &Painter, rect: Rect, pal: &Palette) {
@@ -726,29 +780,29 @@ impl VeilLauncherApp {
             1.04 - 0.04 * (self.slide_changed_at.elapsed().as_secs_f32() / 7.0).clamp(0.0, 1.0);
 
         if fade_t < 1.0 && self.prev_slide != self.curr_slide {
-            if let Some(Some((prev_tex, _))) = self.wallpapers.get(self.prev_slide) {
-                draw_sharp(prev_tex, 1.0, 1.0);
+            if let Some(Some(prev_e)) = self.wallpapers.get(self.prev_slide) {
+                draw_sharp(&prev_e.sharp, 1.0, 1.0);
             }
         }
-        if let Some(Some((curr_tex, _))) = self.wallpapers.get(self.curr_slide) {
-            draw_sharp(curr_tex, fade_t, zoom_curr);
-        } else if let Some(Some((first_tex, _))) = self.wallpapers.first() {
-            draw_sharp(first_tex, 1.0, 1.0);
+        if let Some(Some(curr_e)) = self.wallpapers.get(self.curr_slide) {
+            draw_sharp(&curr_e.sharp, fade_t, zoom_curr);
+        } else if let Some(Some(first_e)) = self.wallpapers.first() {
+            draw_sharp(&first_e.sharp, 1.0, 1.0);
         }
 
         let (tl, tr, bl, br) = if pal.dark {
             (
-                Color32::from_rgba_unmultiplied(8, 10, 14, 128),
-                Color32::from_rgba_unmultiplied(8, 10, 14, 28),
-                Color32::from_rgba_unmultiplied(8, 10, 14, 155),
-                Color32::from_rgba_unmultiplied(8, 10, 14, 95),
+                Color32::from_rgba_unmultiplied(8, 8, 9, 128),
+                Color32::from_rgba_unmultiplied(8, 8, 9, 28),
+                Color32::from_rgba_unmultiplied(8, 8, 9, 155),
+                Color32::from_rgba_unmultiplied(8, 8, 9, 95),
             )
         } else {
             (
-                Color32::from_rgba_unmultiplied(15, 23, 42, 82),
-                Color32::from_rgba_unmultiplied(15, 23, 42, 12),
-                Color32::from_rgba_unmultiplied(15, 23, 42, 92),
-                Color32::from_rgba_unmultiplied(15, 23, 42, 42),
+                Color32::from_rgba_unmultiplied(15, 18, 24, 82),
+                Color32::from_rgba_unmultiplied(15, 18, 24, 12),
+                Color32::from_rgba_unmultiplied(15, 18, 24, 92),
+                Color32::from_rgba_unmultiplied(15, 18, 24, 42),
             )
         };
 
@@ -762,7 +816,6 @@ impl VeilLauncherApp {
         painter.add(mesh);
     }
 
-    /// Faithful 1:1 recreation of the HTML intro animation with solid pure `#FFFFFF` ghost + dark eyes + Gaussian halo.
     fn draw_intro_splash(&mut self, ctx: &Context, full_rect: Rect) {
         if self.intro_dismissed {
             return;
@@ -850,13 +903,11 @@ impl VeilLauncherApp {
                 let stage_left = center.x - stage_w * 0.5;
                 let logo_center = pos2(stage_left + base_logo_w * 0.5, center.y);
 
-                // Ghost textures have 90px padding around 200x240 body (total 380x420)
                 let draw_w = base_logo_w * logo_scale * (380.0 / 200.0);
                 let draw_h = base_logo_h * logo_scale * (420.0 / 240.0);
                 let ghost_rect = Rect::from_center_size(logo_center, vec2(draw_w, draw_h));
                 let uv_full = Rect::from_min_max(pos2(0.0, 0.0), pos2(1.0, 1.0));
 
-                // 1) Calibrated outer/inner Gaussian drop-shadow halo at t >= 1.0s
                 if t >= 1.0 {
                     let glow_in = ((t - 1.0) / 0.22).clamp(0.0, 1.0);
                     let pulse = if t < 1.6 {
@@ -874,7 +925,6 @@ impl VeilLauncherApp {
                     );
                 }
 
-                // 2) Crisp pure #FFFFFF ghost body on top (eyes stay dark charcoal!)
                 let sharp_t = in_u.powf(1.3);
                 let blur_only_a = (master_alpha * in_u * (1.0 - sharp_t) * 255.0) as u8;
                 let sharp_a = (master_alpha * in_u * sharp_t * 255.0) as u8;
@@ -895,7 +945,6 @@ impl VeilLauncherApp {
                     );
                 }
 
-                // 3) Text block clipped to expanding reveal box
                 if t > 1.5 && revealed_text_w > 1.0 {
                     let text_left = stage_left + base_logo_w + margin_left;
                     let clip_r = Rect::from_min_max(
@@ -1135,7 +1184,7 @@ impl VeilLauncherApp {
     }
 
     fn draw_sidebar(&mut self, ui: &mut Ui, rect: Rect, screen_rect: Rect, pal: &Palette) {
-        self.draw_frosted_panel(ui.painter(), rect, 0.0, screen_rect, pal.glass_tint);
+        self.draw_frosted_panel(ui.painter(), rect, 0.0, screen_rect, pal.dark);
 
         let t = texts(self.lang());
         let hover_bg = pal.ctrl_hover;
@@ -1273,7 +1322,7 @@ impl VeilLauncherApp {
             let banner_rect = Rect::from_min_size(bar_rect.left_top(), vec2(banner_w, bar_h));
             drag_left = banner_rect.right() + 8.0;
 
-            self.draw_frosted_panel(ui.painter(), banner_rect, 10.0, screen_rect, pal.ctrl_tint);
+            self.draw_frosted_panel(ui.painter(), banner_rect, 10.0, screen_rect, pal.dark);
 
             let mut b_ui =
                 ui.new_child(egui::UiBuilder::new().max_rect(banner_rect.shrink2(vec2(10.0, 3.0))));
@@ -1352,7 +1401,7 @@ impl VeilLauncherApp {
         }
 
         // Frosted Capsule 1: < >
-        self.draw_frosted_panel(ui.painter(), bg_cap_rect, 10.0, screen_rect, pal.ctrl_tint);
+        self.draw_frosted_panel(ui.painter(), bg_cap_rect, 10.0, screen_rect, pal.dark);
         let mut bg_ui = ui.new_child(egui::UiBuilder::new().max_rect(bg_cap_rect.shrink(3.0)));
         bg_ui.with_layout(Layout::left_to_right(Align::Center), |ui| {
             ui.spacing_mut().item_spacing.x = 0.0;
@@ -1390,7 +1439,7 @@ impl VeilLauncherApp {
         });
 
         // Frosted Capsule 2: — ▢ ×
-        self.draw_frosted_panel(ui.painter(), win_cap_rect, 10.0, screen_rect, pal.ctrl_tint);
+        self.draw_frosted_panel(ui.painter(), win_cap_rect, 10.0, screen_rect, pal.dark);
         self.draw_window_controls_in_rect(ui, ctx, win_cap_rect, pal);
     }
 
@@ -1400,7 +1449,7 @@ impl VeilLauncherApp {
         let badge_w = 112.0;
         let badge_h = 24.0;
         let (badge_rect, _) = ui.allocate_exact_size(vec2(badge_w, badge_h), Sense::hover());
-        self.draw_frosted_panel(ui.painter(), badge_rect, 12.0, screen_rect, pal.ctrl_tint);
+        self.draw_frosted_panel(ui.painter(), badge_rect, 12.0, screen_rect, pal.dark);
         ui.painter().circle_filled(
             pos2(badge_rect.left() + 13.0, badge_rect.center().y),
             3.2,
@@ -1455,12 +1504,12 @@ impl VeilLauncherApp {
                 t.play_btn
             };
 
-            let play_galley = ui.painter().layout_no_wrap(
-                play_txt.to_string(),
-                FontId::new(14.0, FontFamily::Name("InterBold".into())),
-                pal.play_text,
-            );
-            let play_w = (play_galley.size().x + 68.0).max(136.0);
+            let play_font = FontId::new(14.0, FontFamily::Name("InterBold".into()));
+            let play_galley = ui
+                .painter()
+                .layout_no_wrap(play_txt.to_string(), play_font, pal.play_text);
+            let text_w = play_galley.size().x;
+            let play_w = (text_w + 68.0).max(140.0);
             let (play_rect, play_resp) =
                 ui.allocate_exact_size(vec2(play_w, 44.0), Sense::click());
             let can_play = !self.is_verifying;
@@ -1475,18 +1524,20 @@ impl VeilLauncherApp {
                 pal.play_bg
             };
             ui.painter().rect_filled(play_rect, 10.0, play_bg);
-            let tri_c = pos2(
-                play_rect.center().x - play_galley.size().x * 0.5 - 10.0,
-                play_rect.center().y,
-            );
+
+            // Exact sub-pixel horizontal & vertical centering of `[▶  Играть]` inside `play_rect`:
+            // For size = 10.5 (`r = 5.25`, stroke radius `1.26`):
+            // visual left edge = tri_c.x - 3.99, visual right edge = tri_c.x + 5.46 (visual icon_w = 9.45px)
+            let icon_vis_w = 9.45;
+            let icon_gap = 9.0;
+            let group_w = icon_vis_w + icon_gap + text_w;
+            let group_x0 = play_rect.center().x - group_w * 0.5;
+            let cy = play_rect.center().y;
+            let tri_c = pos2(group_x0 + 3.99, cy);
+            let text_pos = pos2(group_x0 + icon_vis_w + icon_gap, cy - play_galley.size().y * 0.5);
+
             icons::draw_play_triangle(ui.painter(), tri_c, 10.5, pal.play_text);
-            ui.painter().text(
-                pos2(tri_c.x + 12.0, play_rect.center().y),
-                Align2::LEFT_CENTER,
-                play_txt,
-                FontId::new(14.0, FontFamily::Name("InterBold".into())),
-                pal.play_text,
-            );
+            ui.painter().galley(text_pos, play_galley, pal.play_text);
 
             if play_resp.clicked() && can_play {
                 if self.cfg.game_path.trim().is_empty() {
@@ -1506,18 +1557,18 @@ impl VeilLauncherApp {
                 }
             }
 
-            // Frosted Verify files button
+            // Frosted Verify files button — identical frosted block material, zero edge glow!
             let ver_galley = ui.painter().layout_no_wrap(
                 t.verify_btn.to_string(),
                 FontId::new(13.5, FontFamily::Proportional),
                 pal.text_secondary,
             );
-            let ver_w = ver_galley.size().x + 40.0;
+            let ver_w = ver_galley.size().x + 42.0;
             let (ver_rect, ver_resp) = ui.allocate_exact_size(vec2(ver_w, 44.0), Sense::click());
             if ver_resp.hovered() && !self.is_verifying {
                 ui.ctx().set_cursor_icon(CursorIcon::PointingHand);
             }
-            self.draw_frosted_panel(ui.painter(), ver_rect, 10.0, screen_rect, pal.ctrl_tint);
+            self.draw_frosted_panel(ui.painter(), ver_rect, 10.0, screen_rect, pal.dark);
             if ver_resp.hovered() && !self.is_verifying {
                 ui.painter().rect_filled(ver_rect, 10.0, pal.ctrl_hover);
             }
@@ -1555,7 +1606,7 @@ impl VeilLauncherApp {
                 );
                 let pill_w = name_g.size().x + cnt_g.size().x + 46.0;
                 let (pill_r, _) = ui.allocate_exact_size(vec2(pill_w, 44.0), Sense::hover());
-                self.draw_frosted_panel(ui.painter(), pill_r, 10.0, screen_rect, pal.ctrl_tint);
+                self.draw_frosted_panel(ui.painter(), pill_r, 10.0, screen_rect, pal.dark);
 
                 let mut x = pill_r.left() + 15.0;
                 let cy = pill_r.center().y;
@@ -1591,7 +1642,7 @@ impl VeilLauncherApp {
 
         let status_h = 92.0;
         let (card1_rect, _) = ui.allocate_exact_size(vec2(w, status_h), Sense::hover());
-        self.draw_frosted_panel(ui.painter(), card1_rect, 14.0, screen_rect, pal.glass_tint);
+        self.draw_frosted_panel(ui.painter(), card1_rect, 14.0, screen_rect, pal.dark);
 
         let inner1 = card1_rect.shrink2(vec2(20.0, 14.0));
         let (title_str, sub_str, pct_val, speed_opt, active_step, all_done) = match self.status_mode
@@ -1792,7 +1843,7 @@ impl VeilLauncherApp {
 
         let facts_h = 58.0;
         let (card2_rect, _) = ui.allocate_exact_size(vec2(w, facts_h), Sense::hover());
-        self.draw_frosted_panel(ui.painter(), card2_rect, 14.0, screen_rect, pal.glass_tint);
+        self.draw_frosted_panel(ui.painter(), card2_rect, 14.0, screen_rect, pal.dark);
 
         let inner2 = card2_rect.shrink2(vec2(16.0, 10.0));
         let left_btn_rect = Rect::from_center_size(
@@ -1889,24 +1940,24 @@ impl VeilLauncherApp {
 
         let draw_mini_window = |p: &Painter, r: Rect, light: bool| {
             let bg = if light {
-                Color32::from_rgb(241, 245, 249)
+                Color32::from_rgb(242, 244, 247)
             } else {
-                Color32::from_rgb(13, 16, 22)
+                Color32::from_rgb(15, 15, 15)
             };
             let side_bg = if light {
-                Color32::from_rgb(228, 234, 243)
+                Color32::from_rgb(230, 232, 236)
             } else {
-                Color32::from_rgb(9, 11, 16)
+                Color32::from_rgb(10, 10, 10)
             };
             let bar = if light {
-                Color32::from_rgb(188, 198, 212)
+                Color32::from_rgb(192, 196, 204)
             } else {
-                Color32::from_rgb(56, 64, 80)
+                Color32::from_rgb(62, 62, 62)
             };
             let tile = if light {
                 Color32::from_rgb(255, 255, 255)
             } else {
-                Color32::from_rgb(24, 29, 40)
+                Color32::from_rgb(28, 28, 28)
             };
 
             p.rect_filled(r, 12.0, bg);
@@ -2018,8 +2069,6 @@ impl VeilLauncherApp {
         resp.clicked()
     }
 
-    /// Helper: renders a clean two-column segmented row where the left title+subtitle wraps cleanly
-    /// and NEVER collides with the right-hand segmented toggle!
     fn draw_segmented_setting_row(
         ui: &mut Ui,
         total_w: f32,
@@ -2118,7 +2167,8 @@ impl VeilLauncherApp {
         changed
     }
 
-    /// Full-window Settings Screen (occupies 100% of the launcher window, deep obsidian Mica backdrop, zero borders, zero text overflow!).
+    /// Full-window Settings Screen: pure neutral near-black (`#0b0b0b` / `#101010` / `#181818`),
+    /// full-size clickable `← Назад` button, zero borders, zero text overflow.
     fn draw_settings_screen(
         &mut self,
         ui: &mut Ui,
@@ -2138,28 +2188,31 @@ impl VeilLauncherApp {
             screen_rect.max,
         );
 
-        // Soft Mica-blurred wallpaper base with rich deep obsidian tint (no flat muddy gray!)
-        self.draw_frosted_panel(ui.painter(), nav_rect, 0.0, screen_rect, pal.settings_nav_tint);
-        self.draw_frosted_panel(
-            ui.painter(),
-            content_rect,
-            0.0,
-            screen_rect,
-            pal.settings_main_tint,
-        );
+        // Pure neutral near-black solid backgrounds (zero blue tint!)
+        ui.painter().rect_filled(nav_rect, 0.0, pal.settings_nav_bg);
+        ui.painter()
+            .rect_filled(content_rect, 0.0, pal.settings_main_bg);
 
         let t = texts(self.lang());
 
         // ================= LEFT NAVIGATION SIDEBAR =================
         let mut nav_ui = ui.new_child(egui::UiBuilder::new().max_rect(nav_rect.shrink(20.0)));
         nav_ui.with_layout(Layout::top_down(Align::Min), |ui| {
-            // Back button (`← Назад`)
+            // Large, full-width, unobstructed `← Назад` button (`208 x 44` hitbox!)
             let (back_r, back_resp) =
-                ui.allocate_exact_size(vec2(ui.available_width(), 38.0), Sense::click());
+                ui.allocate_exact_size(vec2(ui.available_width(), 44.0), Sense::click());
             if back_resp.hovered() {
                 ui.ctx().set_cursor_icon(CursorIcon::PointingHand);
-                ui.painter().rect_filled(back_r, 10.0, pal.ctrl_hover);
             }
+            ui.painter().rect_filled(
+                back_r,
+                10.0,
+                if back_resp.hovered() {
+                    pal.btn_sec_hover
+                } else {
+                    pal.btn_sec_bg
+                },
+            );
             let back_col = if back_resp.hovered() {
                 pal.text_primary
             } else {
@@ -2167,12 +2220,12 @@ impl VeilLauncherApp {
             };
             icons::draw_arrow_left(
                 ui.painter(),
-                pos2(back_r.left() + 16.0, back_r.center().y),
-                12.0,
+                pos2(back_r.left() + 18.0, back_r.center().y),
+                12.5,
                 back_col,
             );
             ui.painter().text(
-                pos2(back_r.left() + 32.0, back_r.center().y),
+                pos2(back_r.left() + 36.0, back_r.center().y),
                 Align2::LEFT_CENTER,
                 t.back_btn,
                 FontId::new(13.5, FontFamily::Name("InterBold".into())),
@@ -2183,8 +2236,7 @@ impl VeilLauncherApp {
                 return;
             }
 
-            ui.add_space(20.0);
-            ui.add_space(2.0);
+            ui.add_space(22.0);
             ui.label(
                 egui::RichText::new(t.settings_header)
                     .size(11.0)
@@ -2308,14 +2360,14 @@ impl VeilLauncherApp {
             pos2(content_rect.right(), footer_r.top()),
         );
 
-        // Top Window Controls (`— ▢ ×`) + Drag Zone in Settings Header
+        // Top Window Controls (`— ▢ ×`) + Drag Zone STRICTLY inside `content_rect` (NEVER overlapping `nav_rect`!)
         let win_cap_rect = Rect::from_min_size(
             pos2(header_r.right() - 38.0 - 96.0, header_r.top() + 18.0),
             vec2(96.0, 34.0),
         );
         let drag_zone = Rect::from_min_max(
-            pos2(screen_rect.left(), screen_rect.top()),
-            pos2(win_cap_rect.left() - 8.0, screen_rect.top() + 52.0),
+            pos2(content_rect.left(), content_rect.top()),
+            pos2(win_cap_rect.left() - 8.0, content_rect.top() + 56.0),
         );
         let drag_resp = ui.interact(
             drag_zone,
@@ -2353,7 +2405,6 @@ impl VeilLauncherApp {
             pal.text_muted,
         );
 
-        // Scrollable Spacious Settings Body
         let inner_body_rect = body_r.shrink2(vec2(36.0, 4.0));
         let content_max_w = inner_body_rect.width().min(920.0);
         let card_pad = 20;
@@ -2368,7 +2419,6 @@ impl VeilLauncherApp {
 
                 match self.settings_tab {
                     SettingsTab::Appearance => {
-                        // Card 1: Language
                         egui::Frame::NONE
                             .fill(pal.card_bg)
                             .corner_radius(CornerRadius::same(14))
@@ -2389,7 +2439,6 @@ impl VeilLauncherApp {
 
                         ui.add_space(14.0);
 
-                        // Card 2: Theme Preview Cards
                         egui::Frame::NONE
                             .fill(pal.card_bg)
                             .corner_radius(CornerRadius::same(14))
@@ -2438,7 +2487,6 @@ impl VeilLauncherApp {
                             });
                     }
                     SettingsTab::Game => {
-                        // Card 1: Mirror (Россия / Нидерланды) — explicit split, zero text overlap!
                         egui::Frame::NONE
                             .fill(pal.card_bg)
                             .corner_radius(CornerRadius::same(14))
@@ -2459,7 +2507,6 @@ impl VeilLauncherApp {
 
                         ui.add_space(12.0);
 
-                        // Card 2: Game Directory
                         egui::Frame::NONE
                             .fill(pal.card_bg)
                             .corner_radius(CornerRadius::same(14))
@@ -2552,7 +2599,6 @@ impl VeilLauncherApp {
 
                         ui.add_space(12.0);
 
-                        // Card 3: Launch Arguments (wrapping 2-row input so long flags NEVER cut off!)
                         egui::Frame::NONE
                             .fill(pal.card_bg)
                             .corner_radius(CornerRadius::same(14))
@@ -2861,11 +2907,11 @@ impl eframe::App for VeilLauncherApp {
         egui::CentralPanel::default()
             .frame(egui::Frame::NONE.fill(pal.window_bg))
             .show(ctx, |ui| {
-                self.draw_wallpaper_layer(ui.painter(), screen_rect, &pal);
-
                 if self.settings_open {
                     self.draw_settings_screen(ui, ctx, screen_rect, &pal);
                 } else {
+                    self.draw_wallpaper_layer(ui.painter(), screen_rect, &pal);
+
                     let sidebar_w = 68.0;
                     let sidebar_rect =
                         Rect::from_min_size(screen_rect.min, vec2(sidebar_w, screen_rect.height()));

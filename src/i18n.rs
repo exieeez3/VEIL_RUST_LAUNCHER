@@ -15,7 +15,6 @@ impl Lang {
 }
 
 pub struct Texts {
-    pub home_title: &'static str,
     pub prev_bg_title: &'static str,
     pub next_bg_title: &'static str,
     pub shop_title: &'static str,
@@ -90,7 +89,6 @@ pub struct Texts {
 }
 
 pub const RU: Texts = Texts {
-    home_title: "На главную",
     prev_bg_title: "Предыдущий фон",
     next_bg_title: "Следующий фон",
     shop_title: "Магазин",
@@ -182,7 +180,6 @@ pub const RU: Texts = Texts {
 };
 
 pub const EN: Texts = Texts {
-    home_title: "Home",
     prev_bg_title: "Previous background",
     next_bg_title: "Next background",
     shop_title: "Store",
