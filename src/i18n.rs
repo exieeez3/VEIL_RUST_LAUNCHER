@@ -12,13 +12,6 @@ impl Lang {
             Self::Ru
         }
     }
-
-    pub fn code(self) -> &'static str {
-        match self {
-            Self::Ru => "ru",
-            Self::En => "en",
-        }
-    }
 }
 
 pub struct Texts {
