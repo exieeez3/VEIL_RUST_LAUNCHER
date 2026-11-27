@@ -1,4 +1,4 @@
-src-tauri/target/
+target/
 *.exe
 *.veil_tmp
 *.log
