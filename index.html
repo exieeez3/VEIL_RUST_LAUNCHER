@@ -1,0 +1,2589 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VEIL RUST — Launcher</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Rubik+Distressed&family=Rubik+Scribble&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --page-bg: #060709;
+      --window-bg: #0c0d10;
+      --window-shadow: 0 32px 80px rgba(0, 0, 0, 0.85), 0 0 0 1px rgba(255, 255, 255, 0.06);
+      --sidebar-bg: rgba(10, 12, 16, 0.44);
+      --sidebar-border: rgba(255, 255, 255, 0.06);
+      --glass-bg: rgba(10, 12, 16, 0.44);
+      --glass-border: rgba(255, 255, 255, 0.06);
+      --text-primary: #f4f4f5;
+      --text-secondary: #d4d4d8;
+      --text-muted: #9ca3af;
+      --text-subtle: #71717a;
+
+      --play-bg: #f4f4f5;
+      --play-bg-hover: #ffffff;
+      --play-text: #0c0d10;
+      --play-shadow: 0 8px 22px rgba(0, 0, 0, 0.35);
+
+      --ctrl-bg: rgba(255, 255, 255, 0.08);
+      --ctrl-bg-hover: rgba(255, 255, 255, 0.14);
+      --ctrl-active: rgba(255, 255, 255, 0.16);
+      --ctrl-border: rgba(255, 255, 255, 0.09);
+      --ctrl-shadow: none;
+
+      --modal-bg: #141416;
+      --modal-border: #26262a;
+      --card-bg: #1d1d20;
+      --card-border: #27272b;
+      --input-bg: #141416;
+      --input-border: #2c2c32;
+      --btn-sec-bg: #27272b;
+      --btn-sec-hover: #323238;
+      --btn-sec-border: transparent;
+      --btn-sec-text: #e4e4e7;
+      --seg-bg: #141416;
+      --seg-active: #2c2c32;
+      --nav-active: #26262a;
+      --nav-hover: rgba(255, 255, 255, 0.05);
+      --dropdown-bg: #222226;
+      --dropdown-border: #323238;
+
+      --progress-track: rgba(255, 255, 255, 0.12);
+      --progress-fill: #ffffff;
+      --toast-bg: rgba(20, 22, 28, 0.96);
+      --toast-border: rgba(255, 255, 255, 0.1);
+    }
+
+    body.light-theme {
+      --page-bg: #e8edf4;
+      --window-bg: #f1f5f9;
+      --window-shadow: 0 24px 64px rgba(15, 23, 42, 0.16), 0 0 0 1px rgba(15, 23, 42, 0.08);
+      --sidebar-bg: rgba(255, 255, 255, 0.74);
+      --sidebar-border: rgba(15, 23, 42, 0.08);
+      --glass-bg: rgba(255, 255, 255, 0.78);
+      --glass-border: rgba(255, 255, 255, 0.85);
+      --text-primary: #0f172a;
+      --text-secondary: #1e293b;
+      --text-muted: #475569;
+      --text-subtle: #64748b;
+
+      --play-bg: #0f172a;
+      --play-bg-hover: #1e293b;
+      --play-text: #ffffff;
+      --play-shadow: 0 8px 20px rgba(15, 23, 42, 0.22);
+
+      --ctrl-bg: rgba(255, 255, 255, 0.84);
+      --ctrl-bg-hover: rgba(255, 255, 255, 0.98);
+      --ctrl-active: #ffffff;
+      --ctrl-border: rgba(15, 23, 42, 0.09);
+      --ctrl-shadow: 0 4px 14px rgba(15, 23, 42, 0.07);
+
+      --modal-bg: #ffffff;
+      --modal-border: #e2e8f0;
+      --card-bg: #f8fafc;
+      --card-border: #e2e8f0;
+      --input-bg: #ffffff;
+      --input-border: #cbd5e1;
+      --btn-sec-bg: #ffffff;
+      --btn-sec-hover: #f1f5f9;
+      --btn-sec-border: #cbd5e1;
+      --btn-sec-text: #0f172a;
+      --seg-bg: #e2e8f0;
+      --seg-active: #ffffff;
+      --nav-active: #e2e8f0;
+      --nav-hover: rgba(15, 23, 42, 0.05);
+      --dropdown-bg: #ffffff;
+      --dropdown-border: #e2e8f0;
+
+      --progress-track: rgba(15, 23, 42, 0.12);
+      --progress-fill: #0f172a;
+      --toast-bg: rgba(255, 255, 255, 0.96);
+      --toast-border: rgba(15, 23, 42, 0.1);
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+    }
+
+    input, textarea, code {
+      user-select: text;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background-color: var(--page-bg);
+      font-family: 'Inter', 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif;
+      color: var(--text-primary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background-color 0.25s ease, color 0.25s ease;
+    }
+
+    /* Основное десктопное окно лаунчера */
+    .launcher-window {
+      position: relative;
+      width: 100%;
+      max-width: 1140px;
+      height: 660px;
+      background-color: var(--window-bg);
+      border-radius: 16px;
+      overflow: hidden;
+      box-shadow: var(--window-shadow);
+      transition: background-color 0.25s ease, box-shadow 0.25s ease;
+    }
+
+    .launcher-window.maximized {
+      max-width: 100%;
+      height: calc(100vh - 16px);
+      border-radius: 12px;
+    }
+
+    body.tauri-app {
+      padding: 0 !important;
+      margin: 0;
+      width: 100vw;
+      height: 100vh;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    body.tauri-app .launcher-window {
+      max-width: none;
+      width: 100%;
+      height: 100%;
+      border-radius: 0;
+      box-shadow: none;
+      transition: none;
+    }
+
+    body.no-transitions *,
+    body.no-transitions *::before,
+    body.no-transitions *::after {
+      transition: none !important;
+    }
+
+    @media (max-width: 640px) {
+      .launcher-window {
+        height: auto;
+        min-height: 640px;
+        border-radius: 12px;
+      }
+    }
+
+    /* Плавное слайд-шоу фонов Rust (Ken Burns + кроссфейд) */
+    .bg-slide {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center;
+      opacity: 0;
+      transform: scale(1.06);
+      transition: opacity 1.5s ease-in-out, transform 9.5s ease-out;
+      pointer-events: none;
+      will-change: opacity, transform;
+    }
+
+    .bg-slide.active {
+      opacity: 1;
+      transform: scale(1);
+    }
+
+    /* Сбалансированное затемнение: фон остаётся ярким, текст читается */
+    .bg-overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 2;
+      pointer-events: none;
+      background:
+        radial-gradient(circle at 74% 34%, rgba(10, 12, 16, 0.08) 0%, rgba(10, 12, 16, 0.46) 100%),
+        linear-gradient(90deg, rgba(10, 12, 16, 0.56) 0%, rgba(10, 12, 16, 0.22) 52%, rgba(10, 12, 16, 0.1) 100%),
+        linear-gradient(180deg, rgba(10, 12, 16, 0.08) 0%, rgba(10, 12, 16, 0.58) 100%);
+      transition: background 0.3s ease;
+    }
+
+    body.light-theme .bg-overlay {
+      background:
+        radial-gradient(circle at 78% 36%, rgba(15, 23, 42, 0.02) 0%, rgba(15, 23, 42, 0.24) 100%),
+        linear-gradient(90deg, rgba(15, 23, 42, 0.36) 0%, rgba(15, 23, 42, 0.14) 48%, rgba(15, 23, 42, 0.02) 100%),
+        linear-gradient(180deg, rgba(15, 23, 42, 0.04) 0%, rgba(15, 23, 42, 0.28) 100%);
+    }
+
+    #hero-title {
+      color: #ffffff;
+      text-shadow: 0 4px 24px rgba(0, 0, 0, 0.52);
+    }
+
+    body.light-theme #hero-title {
+      color: #ffffff;
+      text-shadow: 0 3px 20px rgba(15, 23, 42, 0.55), 0 1px 4px rgba(15, 23, 42, 0.4);
+    }
+
+    body.light-theme .glass-panel {
+      box-shadow: 0 8px 30px rgba(15, 23, 42, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.7);
+    }
+
+    body.light-theme .bg-emerald-400 {
+      background-color: #10b981;
+    }
+
+    /* Сайдбар */
+    .launcher-sidebar {
+      background-color: var(--sidebar-bg);
+      border-right: 1px solid var(--sidebar-border);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      transition: background-color 0.25s ease, border-color 0.25s ease;
+    }
+
+    @media (max-width: 640px) {
+      .launcher-sidebar {
+        border-right: none;
+        border-bottom: 1px solid var(--sidebar-border);
+      }
+    }
+
+    /* Полупрозрачные карточки в стиле боковой панели */
+    .glass-panel {
+      background-color: var(--glass-bg);
+      border: 1px solid var(--glass-border);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border-radius: 14px;
+      transition: background-color 0.25s ease, border-color 0.25s ease;
+    }
+
+    /* Капсулы кнопок в правом верхнем углу */
+    .win-capsule {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px;
+      border-radius: 10px;
+      background-color: var(--ctrl-bg);
+      border: 1px solid var(--ctrl-border);
+      box-shadow: var(--ctrl-shadow);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+    }
+
+    .win-cap-btn {
+      width: 30px;
+      height: 28px;
+      border-radius: 7px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-secondary);
+      transition: background-color 0.15s ease, color 0.15s ease;
+      cursor: pointer;
+    }
+
+    body.light-theme .win-capsule {
+      background-color: rgba(255, 255, 255, 0.92);
+      border-color: rgba(15, 23, 42, 0.14);
+    }
+
+    body.light-theme .win-cap-btn {
+      color: #0f172a;
+    }
+
+    .win-cap-btn:hover {
+      color: var(--text-primary);
+      background-color: var(--ctrl-bg-hover);
+    }
+
+    body.light-theme .win-cap-btn:hover {
+      background-color: rgba(15, 23, 42, 0.06);
+    }
+
+    .win-ctrl-btn {
+      color: var(--text-muted);
+      transition: background-color 0.15s ease, color 0.15s ease;
+    }
+
+    .win-ctrl-btn:hover {
+      color: var(--text-primary);
+      background-color: var(--ctrl-bg-hover);
+    }
+
+    .win-ctrl-close:hover {
+      background-color: rgba(239, 68, 68, 0.22);
+      color: #fca5a5;
+    }
+
+    body.light-theme .win-ctrl-close:hover {
+      background-color: rgba(239, 68, 68, 0.14);
+      color: #dc2626;
+    }
+
+    /* Кнопки действий */
+    .btn-play {
+      height: 44px;
+      border-radius: 10px;
+      background-color: var(--play-bg);
+      color: var(--play-text);
+      box-shadow: var(--play-shadow);
+      transition: background-color 0.16s ease, color 0.16s ease, transform 0.12s ease, opacity 0.16s ease;
+    }
+
+    .btn-play:hover {
+      background-color: var(--play-bg-hover);
+    }
+
+    .btn-play:active {
+      transform: scale(0.985);
+    }
+
+    .btn-glass {
+      height: 44px;
+      border-radius: 10px;
+      background-color: var(--ctrl-bg);
+      border: 1px solid var(--ctrl-border);
+      box-shadow: var(--ctrl-shadow);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      color: var(--text-secondary);
+      transition: background-color 0.16s ease, color 0.16s ease, border-color 0.16s ease, transform 0.12s ease;
+    }
+
+    .btn-glass:hover {
+      background-color: var(--ctrl-bg-hover);
+      color: var(--text-primary);
+    }
+
+    .btn-glass:active {
+      transform: scale(0.985);
+    }
+
+    /* Информационные плашки серверов */
+    .server-pill {
+      height: 44px;
+      border-radius: 10px;
+      background-color: var(--ctrl-bg);
+      border: 1px solid var(--ctrl-border);
+      box-shadow: var(--ctrl-shadow);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      color: var(--text-primary);
+    }
+
+    .arrow-btn {
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      background-color: transparent;
+      color: var(--text-secondary);
+      transition: background-color 0.16s ease, color 0.16s ease, transform 0.12s ease;
+    }
+
+    .arrow-btn:hover {
+      background-color: rgba(255, 255, 255, 0.09);
+      color: var(--text-primary);
+    }
+
+    body.light-theme .arrow-btn:hover {
+      background-color: rgba(15, 23, 42, 0.08);
+    }
+
+    .arrow-btn:active {
+      transform: scale(0.95);
+    }
+
+    /* Индикаторы фонов */
+    .bg-dot {
+      width: 5px;
+      height: 5px;
+      border-radius: 9999px;
+      background-color: rgba(255, 255, 255, 0.28);
+      transition: all 0.25s ease;
+    }
+
+    .bg-dot:hover {
+      background-color: rgba(255, 255, 255, 0.6);
+    }
+
+    .bg-dot.active {
+      width: 16px;
+      background-color: rgba(255, 255, 255, 0.92);
+    }
+
+    body.light-theme .bg-dot {
+      background-color: rgba(15, 23, 42, 0.22);
+    }
+
+    body.light-theme .bg-dot:hover {
+      background-color: rgba(15, 23, 42, 0.5);
+    }
+
+    body.light-theme .bg-dot.active {
+      background-color: rgba(15, 23, 42, 0.85);
+    }
+
+    /* Иконки сайдбара — без рамок и лишних капсул */
+    .sidebar-icon-btn {
+      color: var(--text-secondary);
+      transition: background-color 0.16s ease, color 0.16s ease, transform 0.12s ease;
+    }
+
+    .sidebar-icon-btn:hover {
+      color: var(--text-primary);
+      background-color: rgba(255, 255, 255, 0.09);
+    }
+
+    .sidebar-icon-btn:active {
+      transform: scale(0.95);
+    }
+
+    body.light-theme .sidebar-icon-btn:hover {
+      background-color: rgba(15, 23, 42, 0.08);
+    }
+
+    .devblog-badge {
+      background-color: var(--ctrl-bg);
+      border: 1px solid var(--ctrl-border);
+      box-shadow: var(--ctrl-shadow);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      color: var(--text-secondary);
+    }
+
+    /* Шаги прогресса (строгий компактный степпер) */
+    .step-item {
+      color: var(--text-subtle);
+      transition: color 0.2s ease;
+    }
+
+    .step-item .step-icon-done { display: none; }
+    .step-item .step-icon-active { display: none; }
+    .step-item .step-icon-pending { display: inline-flex; }
+
+    .step-item.done {
+      color: var(--text-muted);
+    }
+
+    .step-item.done .step-icon-done {
+      display: inline-flex;
+      color: var(--text-primary);
+    }
+    .step-item.done .step-icon-pending,
+    .step-item.done .step-icon-active {
+      display: none;
+    }
+
+    .step-item.active {
+      color: var(--text-primary);
+      font-weight: 500;
+    }
+
+    .step-item.active .step-icon-active {
+      display: inline-flex;
+    }
+    .step-item.active .step-icon-pending,
+    .step-item.active .step-icon-done {
+      display: none;
+    }
+
+    /* Модальное окно настроек на CSS-переменных */
+    .settings-modal-box {
+      background-color: var(--modal-bg);
+      border: 1px solid var(--modal-border);
+      color: var(--text-primary);
+      transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+    }
+
+    .settings-divider {
+      border-color: var(--modal-border);
+    }
+
+    .settings-card {
+      background-color: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 14px;
+    }
+
+    .settings-input {
+      background-color: var(--input-bg);
+      border: 1px solid var(--input-border);
+      color: var(--text-primary);
+    }
+
+    .settings-input:focus {
+      outline: none;
+      border-color: var(--text-muted);
+    }
+
+    .settings-btn-sec {
+      background-color: var(--btn-sec-bg);
+      border: 1px solid var(--btn-sec-border);
+      color: var(--btn-sec-text);
+      transition: background-color 0.15s ease, color 0.15s ease;
+    }
+
+    .settings-btn-sec:hover {
+      background-color: var(--btn-sec-hover);
+    }
+
+    .settings-btn-primary {
+      background-color: var(--play-bg);
+      color: var(--play-text);
+      transition: background-color 0.15s ease;
+    }
+
+    .settings-btn-primary:hover {
+      background-color: var(--play-bg-hover);
+    }
+
+    .seg-group {
+      background-color: var(--seg-bg);
+      border: 1px solid var(--card-border);
+    }
+
+    .seg-btn {
+      color: var(--text-muted);
+      transition: background-color 0.15s ease, color 0.15s ease;
+    }
+
+    .seg-btn:hover {
+      color: var(--text-primary);
+    }
+
+    .seg-btn.active {
+      background-color: var(--seg-active);
+      color: var(--text-primary);
+      font-weight: 600;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.15);
+    }
+
+    .settings-dropdown {
+      background-color: var(--dropdown-bg);
+      border: 1px solid var(--dropdown-border);
+      color: var(--text-primary);
+    }
+
+    .settings-dropdown-item:hover {
+      background-color: var(--nav-hover);
+    }
+
+    .settings-nav-btn {
+      color: var(--text-muted);
+      border-radius: 10px;
+      transition: background-color 0.15s ease, color 0.15s ease;
+    }
+
+    .settings-nav-btn:hover {
+      background-color: var(--nav-hover);
+      color: var(--text-primary);
+    }
+
+    .settings-nav-btn.active {
+      background-color: var(--nav-active);
+      color: var(--text-primary);
+    }
+
+    /* Переключатели (Toggle Switch) */
+    .toggle-switch {
+      position: relative;
+      width: 44px;
+      height: 24px;
+      border-radius: 9999px;
+      background-color: #3f3f46;
+      transition: background-color 0.2s ease;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .toggle-switch.on {
+      background-color: #e4e4e7;
+    }
+
+    body.light-theme .toggle-switch {
+      background-color: #d4d4d8;
+    }
+
+    body.light-theme .toggle-switch.on {
+      background-color: #18181b;
+    }
+
+    .toggle-knob {
+      position: absolute;
+      top: 3px;
+      left: 3px;
+      width: 18px;
+      height: 18px;
+      border-radius: 9999px;
+      background-color: #ffffff;
+      transition: transform 0.2s ease, background-color 0.2s ease;
+    }
+
+    .toggle-switch.on .toggle-knob {
+      transform: translateX(20px);
+      background-color: #141416;
+    }
+
+    body.light-theme .toggle-switch.on .toggle-knob {
+      background-color: #ffffff;
+    }
+
+    /* Карточка мини-превью темы */
+    .theme-preview-card {
+      border: 2px solid transparent;
+      border-radius: 12px;
+      overflow: hidden;
+      transition: border-color 0.16s ease, transform 0.12s ease;
+    }
+
+    .theme-preview-card.selected {
+      border-color: var(--text-primary);
+    }
+
+    /* Прогресс бар */
+    .progress-track {
+      background-color: var(--progress-track);
+    }
+
+    .progress-fill {
+      background-color: var(--progress-fill);
+    }
+
+    /* Текст в разных тонах темы */
+    .t-primary { color: var(--text-primary); }
+    .t-secondary { color: var(--text-secondary); }
+    .t-muted { color: var(--text-muted); }
+    .t-subtle { color: var(--text-subtle); }
+
+    /* Плавный переход текста фактов */
+    .fact-fade {
+      transition: opacity 0.22s ease;
+    }
+
+    .veil-logo-img {
+      transition: filter 0.2s ease;
+    }
+
+    body.light-theme .veil-logo-img {
+      filter: brightness(0.12) contrast(1.1);
+    }
+
+    /* Тост */
+    .toast-box {
+      background-color: var(--toast-bg);
+      border: 1px solid var(--toast-border);
+      color: var(--text-primary);
+    }
+
+    /* Стартовое интро / экран загрузки VEIL RUST */
+    #intro-splash {
+      position: absolute;
+      inset: 0;
+      z-index: 60;
+      background: #0d0d0e;
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      opacity: 1;
+      transition: opacity 0.55s ease;
+    }
+
+    #intro-splash.intro-out {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    #intro-splash .intro-bg {
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at 50% 50%, #262628 0%, #0d0d0e 65%);
+      opacity: 0;
+      transition: opacity 1.2s ease;
+    }
+
+    #intro-splash.intro-in .intro-bg,
+    #intro-splash.intro-glow .intro-bg {
+      opacity: 1;
+    }
+
+    #intro-splash .intro-stage {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      align-items: center;
+      gap: 0;
+      transition: gap 0.9s;
+    }
+
+    #intro-splash .intro-logo {
+      width: clamp(90px, 16vw, 150px);
+      flex: none;
+      opacity: 0;
+      transform: scale(0.6);
+      filter: blur(14px);
+      transition: opacity 0.9s ease, transform 0.9s cubic-bezier(0.2, 0.8, 0.2, 1), filter 0.9s ease;
+    }
+
+    #intro-splash .intro-logo svg {
+      width: 100%;
+      display: block;
+      overflow: visible;
+    }
+
+    #intro-splash .intro-logo path {
+      fill: #ffffff;
+    }
+
+    #intro-splash.intro-in .intro-logo {
+      opacity: 1;
+      transform: scale(1);
+      filter: blur(0);
+    }
+
+    #intro-splash.intro-glow .intro-logo {
+      filter: drop-shadow(0 0 10px rgba(255, 255, 255, 0.9)) drop-shadow(0 0 40px rgba(255, 255, 255, 0.55));
+      animation: intro-pulse 0.6s ease-in-out 1;
+    }
+
+    @keyframes intro-pulse {
+      50% {
+        filter: drop-shadow(0 0 16px rgba(255, 255, 255, 1)) drop-shadow(0 0 60px rgba(255, 255, 255, 0.7));
+      }
+    }
+
+    #intro-splash .intro-text {
+      max-width: 0;
+      white-space: nowrap;
+      font-size: clamp(34px, 7.2vw, 84px);
+      clip-path: inset(-60px 0 -60px -60px);
+    }
+
+    #intro-splash.intro-show .intro-text {
+      max-width: 80vw;
+      margin-left: clamp(14px, 2.5vw, 30px);
+      clip-path: inset(-60px -60px -60px -60px);
+      transition: max-width 1.1s cubic-bezier(0.65, 0, 0.25, 1), margin 0.9s, clip-path 1.1s cubic-bezier(0.65, 0, 0.25, 1);
+    }
+
+    #intro-splash .intro-title {
+      font-family: 'Rubik Scribble', Impact, 'Arial Black', sans-serif;
+      font-weight: 400;
+      font-size: 1em;
+      line-height: 1;
+      letter-spacing: 0.04em;
+      display: flex;
+      padding: 0.05em 0.1em;
+    }
+
+    #intro-splash .intro-title span {
+      display: inline-block;
+      opacity: 0;
+      transform: translateX(-40px) skewX(-18deg);
+      filter: blur(8px);
+      text-shadow: 0 0 14px rgba(255, 255, 255, 0.75), 0 0 28px rgba(255, 255, 255, 0.35);
+    }
+
+    #intro-splash.intro-show .intro-title span {
+      animation: intro-letter 0.6s cubic-bezier(0.2, 0.9, 0.3, 1) forwards;
+      animation-delay: calc(var(--i) * 0.07s + 0.35s);
+    }
+
+    @keyframes intro-letter {
+      60% {
+        opacity: 1;
+        transform: translateX(4px) skewX(6deg);
+        filter: blur(0);
+      }
+      to {
+        opacity: 1;
+        transform: none;
+        filter: blur(0);
+      }
+    }
+
+    #intro-splash .intro-sub {
+      font-family: 'Rubik Distressed', Impact, 'Arial Black', sans-serif;
+      font-size: 0.2em;
+      letter-spacing: 0.12em;
+      margin-top: 0.5em;
+      padding-left: 2.5em;
+      opacity: 0;
+      transform: translateY(8px);
+      text-transform: uppercase;
+      color: #d9d9d9;
+    }
+
+    #intro-splash.intro-show .intro-sub {
+      opacity: 1;
+      transform: none;
+      transition: opacity 0.8s 1.3s, transform 0.8s 1.3s;
+    }
+  </style>
+</head>
+<body class="p-2 sm:p-6">
+
+  <!-- Главное окно лаунчера -->
+  <div class="launcher-window flex flex-col sm:flex-row">
+    
+    <!-- Экран загрузки / Интро VEIL RUST -->
+    <div id="intro-splash" aria-hidden="true">
+      <div class="intro-bg"></div>
+      <div class="intro-stage">
+        <div class="intro-logo">
+          <svg viewBox="0 0 100 120" aria-label="Veil logo">
+            <defs>
+              <mask id="intro-eyes">
+                <rect width="100" height="120" fill="#fff"/>
+                <circle cx="32" cy="43" r="13.5" fill="#000"/>
+                <circle cx="68" cy="43" r="13.5" fill="#000"/>
+              </mask>
+            </defs>
+            <path mask="url(#intro-eyes)" d="M0 42C0 17 20 0 49 0C80 0 100 17 100 42V82C100 93 95 98.5 88 102C83 104.4 79 104.4 75 104.4C69 104.4 65 104 61 103C57 102 54.5 101.3 51.5 101.3C45 101.3 40.8 105 40.6 111V115C40.5 117.5 39.5 119 38 120H34.6C14 118 0 107 0 91Z"/>
+          </svg>
+        </div>
+        <div class="intro-text">
+          <div class="intro-title" id="intro-title">VEIL RUST</div>
+          <div class="intro-sub" id="intro-sub">Бесплатный раст для слабых ПК!</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Слой слайд-шоу фонов Rust -->
+    <div id="wallpaper-stage" class="absolute inset-0 z-0 overflow-hidden bg-[#0c0d10]"></div>
+
+    <!-- Затемняющий градиент для комфортной читаемости -->
+    <div class="bg-overlay"></div>
+
+    <!-- Левый сайдбар -->
+    <aside class="launcher-sidebar relative z-10 w-full sm:w-[68px] shrink-0 px-4 py-3 sm:px-0 sm:py-6 flex sm:flex-col items-center justify-between">
+      
+      <!-- Кнопка на главную (PNG-логотип VEIL RUST) -->
+      <button onclick="goHome()" class="sidebar-icon-btn w-10 h-10 rounded-xl flex items-center justify-center cursor-pointer" data-i18n-title="homeTitle" title="На главную">
+        <img src="./assets/logo.png" alt="VEIL RUST" class="veil-logo-img w-7 h-7 object-contain pointer-events-none" />
+      </button>
+
+      <!-- Центр: Магазин и соцсети в едином чистом стиле -->
+      <div class="flex sm:flex-col items-center gap-1.5">
+        <button onclick="openExternal('https://veilrust.gamestores.app/', t('toastShop'))" class="sidebar-icon-btn w-10 h-10 rounded-xl flex items-center justify-center cursor-pointer" data-i18n-title="shopTitle" title="Магазин">
+          <svg class="w-[18px] h-[18px]" fill="currentColor" viewBox="0 0 24 24">
+            <path d="M7 18c-1.1 0-1.99.9-1.99 2S5.9 22 7 22s2-.9 2-2-.9-2-2-2zM1 2v2h2l3.6 7.59-1.35 2.45c-.16.28-.25.61-.25.96 0 1.1.9 2 2 2h12v-2H7.42c-.14 0-.25-.11-.25-.25l.03-.12.9-1.63h7.45c.75 0 1.41-.41 1.75-1.03l3.58-6.49A1.003 1.003 0 0020 4H5.21l-.94-2H1zm16 16c-1.1 0-1.99.9-1.99 2s.89 2 1.99 2 2-.9 2-2-.9-2-2-2z"/>
+          </svg>
+        </button>
+
+        <span class="w-[1px] h-5 sm:w-5 sm:h-[1px] bg-current opacity-10 my-0.5 sm:my-1.5 mx-1 sm:mx-0"></span>
+
+        <!-- Telegram -->
+        <button onclick="openExternal('https://t.me/VEILRUST', 'Telegram: t.me/VEILRUST')" class="sidebar-icon-btn w-10 h-10 rounded-xl flex items-center justify-center cursor-pointer" title="Telegram">
+          <svg class="w-[18px] h-[18px]" fill="currentColor" viewBox="0 0 24 24"><path d="M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z"/></svg>
+        </button>
+        <!-- VK -->
+        <button onclick="openExternal('https://vk.com/veilrust', 'VK: vk.com/veilrust')" class="sidebar-icon-btn w-10 h-10 rounded-xl flex items-center justify-center cursor-pointer" data-i18n-title="vkTitle" title="ВКонтакте">
+          <svg class="w-[18px] h-[18px]" fill="currentColor" viewBox="0 0 24 24"><path d="M15.07 2H8.93C3.33 2 2 3.33 2 8.93v6.14C2 20.67 3.33 22 8.93 22h6.14c5.6 0 6.93-1.33 6.93-6.93V8.93C22 3.33 20.67 2 15.07 2zm3.08 14.27h-1.46c-.55 0-.72-.44-1.71-1.44-.86-.83-1.24-.94-1.45-.94-.3 0-.38.08-.38.49v1.31c0 .35-.11.56-1.04.56-1.54 0-3.25-.93-4.45-2.67-1.81-2.54-2.3-4.45-2.3-4.84 0-.21.08-.41.49-.41h1.46c.37 0 .51.17.65.56.71 2.06 1.91 3.86 2.4 3.86.19 0 .27-.08.27-.55v-2.14c-.06-.99-.58-1.07-.58-1.42 0-.17.14-.34.37-.34h2.29c.31 0 .42.16.42.53v2.89c0 .31.14.42.23.42.19 0 .34-.11.68-.45 1.05-1.18 1.8-2.99 1.8-2.99.1-.21.27-.41.64-.41h1.46c.44 0 .53.22.44.53-.18.84-1.95 3.34-1.95 3.34-.16.25-.22.37 0 .65.15.21.66.65 1 1.04.62.71 1.1 1.3 1.23 1.71.13.41-.07.62-.49.62z"/></svg>
+        </button>
+        <!-- Discord -->
+        <button onclick="openExternal('https://discord.com/invite/7yXJw6WtF3', 'Discord: discord.com/invite/7yXJw6WtF3')" class="sidebar-icon-btn w-10 h-10 rounded-xl flex items-center justify-center cursor-pointer" title="Discord">
+          <svg class="w-[18px] h-[18px]" fill="currentColor" viewBox="0 0 24 24"><path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994.021-.041.001-.09-.041-.106a13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.028zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z"/></svg>
+        </button>
+      </div>
+
+      <!-- Настройки снизу -->
+      <button onclick="openSettings()" class="sidebar-icon-btn w-10 h-10 rounded-xl flex items-center justify-center cursor-pointer" data-i18n-title="settingsTitle" title="Настройки">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/>
+          <circle cx="12" cy="12" r="3"/>
+        </svg>
+      </button>
+    </aside>
+
+    <!-- Правая основная рабочая область -->
+    <main class="relative z-10 flex-1 flex flex-col justify-between px-6 sm:px-10 pt-4 pb-7 min-w-0">
+      
+      <!-- Верхняя панель (перетаскиваемая область для Tauri/WebView2) -->
+      <header data-tauri-drag-region class="flex items-center justify-between gap-2">
+        <!-- Уведомление об обновлении лаунчера -->
+        <div id="update-banner" class="hidden win-capsule px-3 py-1.5 gap-2.5 text-xs items-center max-w-[460px]">
+          <span id="update-banner-dot" class="w-1.5 h-1.5 rounded-full bg-zinc-400 animate-pulse shrink-0"></span>
+          <span id="update-banner-text" class="t-primary font-medium truncate">Проверка обновлений лаунчера...</span>
+          <button id="update-banner-btn" type="button" onclick="installLauncherUpdate()" class="hidden px-2.5 py-1 rounded-md text-[11px] font-semibold bg-emerald-500 hover:bg-emerald-400 text-white cursor-pointer shrink-0 transition-colors" data-i18n="updateNowBtn">
+            Обновить
+          </button>
+          <button type="button" onclick="dismissUpdateBanner()" class="win-cap-btn !w-6 !h-6 shrink-0" title="×">
+            <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" d="M6 6l12 12M18 6L6 18"/></svg>
+          </button>
+        </div>
+
+        <div class="flex items-center gap-2 ml-auto">
+          <!-- Капсула навигации фонов: < > -->
+          <div class="win-capsule">
+            <button onclick="prevWallpaper()" class="win-cap-btn" data-i18n-title="prevBgTitle" title="Предыдущий фон">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+            </button>
+            <button onclick="nextWallpaper()" class="win-cap-btn" data-i18n-title="nextBgTitle" title="Следующий фон">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+            </button>
+          </div>
+
+          <!-- Капсула управления окном: — ▢ × -->
+          <div class="win-capsule">
+            <button onclick="LauncherBridge.minimizeWindow()" class="win-cap-btn" data-i18n-title="minimizeTitle" title="Свернуть">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" d="M5 12h14"/></svg>
+            </button>
+            <button onclick="LauncherBridge.toggleMaximize()" class="win-cap-btn" data-i18n-title="maximizeTitle" title="Развернуть">
+              <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="2.5"/></svg>
+            </button>
+            <button onclick="LauncherBridge.closeWindow()" class="win-cap-btn win-ctrl-close" data-i18n-title="closeTitle" title="Закрыть">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" d="M6 6l12 12M18 6L6 18"/></svg>
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <!-- Hero-секция: VEIL RUST + ряд кнопок -->
+      <section class="my-auto py-4">
+        <div class="flex items-center gap-2.5 mb-2">
+          <span class="devblog-badge inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold tracking-wide">
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+            <span>DEVBLOG 282</span>
+          </span>
+        </div>
+
+        <h1 id="hero-title" class="text-5xl sm:text-[64px] font-extrabold tracking-[-0.03em] leading-none t-primary">
+          VEIL RUST
+        </h1>
+
+        <!-- Ряд кнопок и информационных плашек серверов -->
+        <div class="mt-6 flex flex-wrap items-center gap-2.5">
+          <!-- Primary кнопка: Играть -->
+          <button id="play-btn" onclick="launchGame()" class="btn-play px-7 font-semibold text-sm flex items-center gap-2 cursor-pointer">
+            <svg class="w-3 h-3" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+              <polygon points="8 5 19 12 8 19"/>
+            </svg>
+            <span id="play-label" data-i18n="playBtn">Играть</span>
+          </button>
+
+          <!-- Secondary кнопка: Проверить файлы -->
+          <button id="verify-btn" onclick="runVerification()" data-i18n="verifyBtn" class="btn-glass px-5 text-sm font-medium cursor-pointer">
+            Проверить файлы
+          </button>
+
+          <!-- Информационная плашка: MAIN -->
+          <div class="server-pill px-4 text-xs font-semibold tracking-wider flex items-center gap-2.5 select-none">
+            <span>MAIN</span>
+            <span id="main-dot" class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+            <span class="w-[1px] h-3 bg-current opacity-20"></span>
+            <span id="main-players" class="font-medium tabular-nums">184/250</span>
+          </div>
+
+          <!-- Информационная плашка: COMBAT -->
+          <div class="server-pill px-4 text-xs font-semibold tracking-wider flex items-center gap-2.5 select-none">
+            <span>COMBAT</span>
+            <span id="combat-dot" class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+            <span class="w-[1px] h-3 bg-current opacity-20"></span>
+            <span id="combat-players" class="font-medium tabular-nums">92/150</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Нижний блок карточек -->
+      <div class="space-y-3">
+        
+        <!-- Карточка статуса и прогресса -->
+        <section class="glass-panel px-5 py-4">
+          <div class="flex items-center justify-between gap-4">
+            <div class="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 min-w-0">
+              <span id="status-title" class="text-[11px] font-semibold uppercase tracking-[0.06em] t-primary">
+                ГОТОВО К ЗАПУСКУ
+              </span>
+              <span class="t-subtle text-xs">·</span>
+              <span id="status-subtitle" class="text-[12px] t-muted">
+                Обновлено файлов: 1984
+              </span>
+            </div>
+            <div class="flex items-center gap-2.5 shrink-0">
+              <span id="status-speed" class="hidden text-xs font-medium t-muted tabular-nums"></span>
+              <span id="status-percent" class="text-sm font-semibold t-primary tabular-nums">
+                100%
+              </span>
+            </div>
+          </div>
+
+          <!-- Полоса прогресса -->
+          <div class="progress-track w-full h-[3px] rounded-full overflow-hidden my-3">
+            <div id="progress-bar" class="progress-fill h-full rounded-full transition-all duration-300" style="width: 100%;"></div>
+          </div>
+
+          <!-- 5 шагов -->
+          <div class="grid grid-cols-2 sm:grid-cols-5 gap-2 text-[11.5px]" id="steps-container">
+            <div data-step="0" class="step-item done flex items-center gap-1.5 min-w-0">
+              <svg class="step-icon-done w-3 h-3 shrink-0" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+              <span class="step-icon-active w-2 h-2 rounded-full bg-current animate-pulse shrink-0"></span>
+              <span class="step-icon-pending w-1.5 h-1.5 rounded-full border border-current opacity-40 shrink-0"></span>
+              <span class="truncate" data-i18n="step0">Проверка клиента</span>
+            </div>
+            <div data-step="1" class="step-item done flex items-center gap-1.5 min-w-0">
+              <svg class="step-icon-done w-3 h-3 shrink-0" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+              <span class="step-icon-active w-2 h-2 rounded-full bg-current animate-pulse shrink-0"></span>
+              <span class="step-icon-pending w-1.5 h-1.5 rounded-full border border-current opacity-40 shrink-0"></span>
+              <span class="truncate" data-i18n="step1">Загрузка обновления</span>
+            </div>
+            <div data-step="2" class="step-item done flex items-center gap-1.5 min-w-0">
+              <svg class="step-icon-done w-3 h-3 shrink-0" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+              <span class="step-icon-active w-2 h-2 rounded-full bg-current animate-pulse shrink-0"></span>
+              <span class="step-icon-pending w-1.5 h-1.5 rounded-full border border-current opacity-40 shrink-0"></span>
+              <span class="truncate" data-i18n="step2">Подготовка файлов</span>
+            </div>
+            <div data-step="3" class="step-item done flex items-center gap-1.5 min-w-0">
+              <svg class="step-icon-done w-3 h-3 shrink-0" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+              <span class="step-icon-active w-2 h-2 rounded-full bg-current animate-pulse shrink-0"></span>
+              <span class="step-icon-pending w-1.5 h-1.5 rounded-full border border-current opacity-40 shrink-0"></span>
+              <span class="truncate" data-i18n="step3">Проверка файлов</span>
+            </div>
+            <div data-step="4" class="step-item done flex items-center gap-1.5 min-w-0">
+              <svg class="step-icon-done w-3 h-3 shrink-0" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+              <span class="step-icon-active w-2 h-2 rounded-full bg-current animate-pulse shrink-0"></span>
+              <span class="step-icon-pending w-1.5 h-1.5 rounded-full border border-current opacity-40 shrink-0"></span>
+              <span class="truncate" data-i18n="step4">Готово к запуску</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- Карточка фактов -->
+        <section id="facts-card" class="glass-panel px-4 py-3.5 sm:px-5 flex items-center justify-between gap-4">
+          <button onclick="prevFact()" class="arrow-btn flex items-center justify-center shrink-0 cursor-pointer" data-i18n-title="prevFactTitle" title="Предыдущий факт">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+          </button>
+
+          <div id="fact-content" class="fact-fade text-center min-w-0 flex-1">
+            <div id="fact-number" class="text-[11px] font-medium t-muted">
+              Факт №1 / 10
+            </div>
+            <div id="fact-text" class="text-sm font-semibold t-primary mt-0.5 truncate">
+              Рейты на VEIL RUST: X2–X4, доступны киты, телепортация, скины и танцы.
+            </div>
+          </div>
+
+          <button onclick="nextFact()" class="arrow-btn flex items-center justify-center shrink-0 cursor-pointer" data-i18n-title="nextFactTitle" title="Следующий факт">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+          </button>
+        </section>
+
+      </div>
+    </main>
+  </div>
+
+  <!-- Модальное окно Настроек -->
+  <div id="settings-modal" onclick="handleBackdropClick(event)" class="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm hidden items-center justify-center p-3 sm:p-5">
+    <div id="settings-dialog" class="settings-modal-box w-full max-w-[800px] rounded-2xl shadow-2xl overflow-hidden flex flex-col sm:flex-row max-h-[90vh]">
+      
+      <!-- Левая колонка навигации настроек -->
+      <aside class="settings-divider w-full sm:w-[215px] shrink-0 p-4 sm:p-5 border-b sm:border-b-0 sm:border-r flex flex-row sm:flex-col justify-between gap-2">
+        <div class="flex sm:flex-col gap-1.5 overflow-x-auto w-full">
+          <div data-i18n="settingsHeader" class="hidden sm:block text-[11px] font-semibold uppercase tracking-wider t-subtle px-3 mb-2">
+            Настройки
+          </div>
+
+          <button type="button" data-tab="appearance" onclick="switchSettingsTab('appearance')" class="settings-nav-btn active px-3 py-2.5 text-left text-[13px] font-medium flex items-center gap-2.5 shrink-0 cursor-pointer">
+            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+              <circle cx="12" cy="12" r="4"/>
+              <path stroke-linecap="round" d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/>
+            </svg>
+            <span data-i18n="tabAppearance">Внешний вид</span>
+          </button>
+
+          <button type="button" data-tab="game" onclick="switchSettingsTab('game')" class="settings-nav-btn px-3 py-2.5 text-left text-[13px] font-medium flex items-center gap-2.5 shrink-0 cursor-pointer">
+            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
+            </svg>
+            <span data-i18n="tabGame">Игра и загрузка</span>
+          </button>
+        </div>
+
+        <div class="hidden sm:flex flex-col gap-2 px-1 pt-4">
+          <button id="settings-update-btn" type="button" onclick="handleSettingsUpdateClick()" class="settings-btn-sec w-full h-9 px-3 rounded-xl text-[11.5px] font-semibold flex items-center justify-center gap-1.5 cursor-pointer">
+            <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+            <span id="settings-update-label" data-i18n="checkUpdatesBtn">Проверить обновления</span>
+          </button>
+          <div id="settings-update-status" class="px-2 text-[11px] t-subtle truncate">
+            VEIL RUST Client v1.0.0
+          </div>
+        </div>
+      </aside>
+
+      <!-- Правая часть: заголовок, крестик, контент вкладки и футер -->
+      <div class="flex-1 flex flex-col min-w-0">
+        
+        <!-- Шапка активной вкладки -->
+        <div class="px-6 pt-6 pb-4 flex items-start justify-between gap-4">
+          <div>
+            <h2 id="settings-section-title" class="text-[20px] font-bold leading-tight t-primary">
+              Внешний вид
+            </h2>
+            <p id="settings-section-subtitle" class="text-[13px] t-muted mt-1">
+              Выберите внешний вид приложения.
+            </p>
+          </div>
+          <button onclick="cancelSettings()" class="win-ctrl-btn w-8 h-8 rounded-lg flex items-center justify-center cursor-pointer shrink-0" data-i18n-title="closeTitle" title="Закрыть">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" d="M6 6l12 12M18 6L6 18"/></svg>
+          </button>
+        </div>
+
+        <!-- Прокручиваемая область содержимого вкладок -->
+        <div class="px-6 pb-4 overflow-y-auto space-y-4 flex-1">
+          
+          <!-- ВКЛАДКА 1: ВНЕШНИЙ ВИД -->
+          <div id="panel-appearance" class="space-y-4">
+            <div class="settings-card p-5 space-y-6">
+              
+              <!-- Строка: Язык -->
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                  <div data-i18n="langTitle" class="text-[14px] font-semibold t-primary">Язык</div>
+                  <div data-i18n="langSub" class="text-[12px] t-muted mt-0.5">Выберите язык интерфейса</div>
+                </div>
+
+                <!-- Выпадающее меню выбора языка -->
+                <div class="relative" id="lang-dropdown-wrap">
+                  <button type="button" id="lang-dropdown-btn" onclick="toggleLangDropdown()" class="settings-btn-sec h-10 px-3.5 rounded-xl text-[13px] font-medium flex items-center gap-2.5 cursor-pointer">
+                    <span id="lang-flag">🇷🇺</span>
+                    <span id="lang-current-label">Русский</span>
+                    <svg class="w-3.5 h-3.5 t-muted ml-1" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+                  </button>
+
+                  <div id="lang-dropdown-menu" class="settings-dropdown hidden absolute right-0 mt-1.5 w-44 rounded-xl shadow-xl py-1 z-20">
+                    <button type="button" onclick="setLanguage('ru')" class="settings-dropdown-item w-full px-3.5 py-2 text-left text-[13px] flex items-center justify-between cursor-pointer">
+                      <span class="flex items-center gap-2"><span>🇷🇺</span><span>Русский</span></span>
+                      <span id="lang-check-ru" class="text-xs font-bold">✓</span>
+                    </button>
+                    <button type="button" onclick="setLanguage('en')" class="settings-dropdown-item w-full px-3.5 py-2 text-left text-[13px] flex items-center justify-between cursor-pointer">
+                      <span class="flex items-center gap-2"><span>🇬🇧</span><span>English</span></span>
+                      <span id="lang-check-en" class="text-xs font-bold hidden">✓</span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Блок: Тема -->
+              <div>
+                <div data-i18n="themeTitle" class="text-[14px] font-semibold t-primary">Тема</div>
+                <div data-i18n="themeSub" class="text-[12px] t-muted mt-0.5 mb-3.5">Выберите внешний вид приложения.</div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+                  
+                  <!-- Карточка 1: Системная -->
+                  <button type="button" onclick="selectThemeMode('system')" class="text-left group cursor-pointer focus:outline-none">
+                    <div id="theme-card-system" class="theme-preview-card selected relative h-[96px] w-full flex bg-[#111113]">
+                      <div class="w-1/2 h-full bg-[#f4f4f6] p-2.5 flex gap-2 border-r border-zinc-300">
+                        <div class="w-6 space-y-1.5">
+                          <div class="flex gap-1">
+                            <span class="w-1.5 h-1.5 rounded-full bg-[#ff5f56]"></span>
+                            <span class="w-1.5 h-1.5 rounded-full bg-[#ffbd2e]"></span>
+                            <span class="w-1.5 h-1.5 rounded-full bg-[#27c93f]"></span>
+                          </div>
+                          <div class="h-1.5 w-4 rounded bg-zinc-300 mt-2"></div>
+                          <div class="h-1.5 w-5 rounded bg-zinc-300"></div>
+                          <div class="h-1.5 w-3.5 rounded bg-zinc-300"></div>
+                          <div class="h-3 w-5 rounded bg-zinc-300 mt-3"></div>
+                        </div>
+                        <div class="flex-1 pt-2 space-y-1.5">
+                          <div class="h-1.5 w-8 rounded bg-zinc-300"></div>
+                          <div class="grid grid-cols-2 gap-1 pt-1">
+                            <div class="h-4 rounded bg-zinc-200"></div>
+                            <div class="h-4 rounded bg-zinc-200"></div>
+                            <div class="h-4 rounded bg-zinc-200"></div>
+                            <div class="h-4 rounded bg-zinc-200"></div>
+                          </div>
+                        </div>
+                      </div>
+                      <div class="w-1/2 h-full bg-[#121214] p-2.5 flex gap-2">
+                        <div class="w-6 space-y-1.5">
+                          <div class="flex gap-1">
+                            <span class="w-1.5 h-1.5 rounded-full bg-[#ff5f56]"></span>
+                            <span class="w-1.5 h-1.5 rounded-full bg-[#ffbd2e]"></span>
+                            <span class="w-1.5 h-1.5 rounded-full bg-[#27c93f]"></span>
+                          </div>
+                          <div class="h-1.5 w-4 rounded bg-zinc-700 mt-2"></div>
+                          <div class="h-1.5 w-5 rounded bg-zinc-700"></div>
+                          <div class="h-1.5 w-3.5 rounded bg-zinc-700"></div>
+                          <div class="h-3 w-5 rounded bg-zinc-700 mt-3"></div>
+                        </div>
+                        <div class="flex-1 pt-2 space-y-1.5">
+                          <div class="h-1.5 w-8 rounded bg-zinc-700"></div>
+                          <div class="grid grid-cols-2 gap-1 pt-1">
+                            <div class="h-4 rounded bg-zinc-800"></div>
+                            <div class="h-4 rounded bg-zinc-800"></div>
+                            <div class="h-4 rounded bg-zinc-800"></div>
+                            <div class="h-4 rounded bg-zinc-800"></div>
+                          </div>
+                        </div>
+                      </div>
+
+                      <span id="theme-check-system" class="absolute top-2 right-2 w-5 h-5 rounded-full bg-white text-black flex items-center justify-center shadow">
+                        <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+                      </span>
+                    </div>
+                    <div id="theme-label-system" data-i18n="themeSystem" class="text-[13px] font-semibold mt-2 t-primary">Системная</div>
+                  </button>
+
+                  <!-- Карточка 2: Светлая -->
+                  <button type="button" onclick="selectThemeMode('light')" class="text-left group cursor-pointer focus:outline-none">
+                    <div id="theme-card-light" class="theme-preview-card relative h-[96px] w-full bg-[#f4f4f6] p-2.5 flex gap-2.5">
+                      <div class="w-9 border-r border-zinc-200 pr-2 space-y-1.5">
+                        <div class="flex gap-1">
+                          <span class="w-1.5 h-1.5 rounded-full bg-[#ff5f56]"></span>
+                          <span class="w-1.5 h-1.5 rounded-full bg-[#ffbd2e]"></span>
+                          <span class="w-1.5 h-1.5 rounded-full bg-[#27c93f]"></span>
+                        </div>
+                        <div class="h-1.5 w-5 rounded bg-zinc-300 mt-2"></div>
+                        <div class="h-1.5 w-6 rounded bg-zinc-300"></div>
+                        <div class="h-1.5 w-4 rounded bg-zinc-300"></div>
+                        <div class="h-3 w-full rounded bg-zinc-300 mt-3"></div>
+                      </div>
+                      <div class="flex-1 pt-1.5 space-y-2">
+                        <div class="h-2 w-12 rounded bg-zinc-300"></div>
+                        <div class="grid grid-cols-2 gap-1.5">
+                          <div class="h-5 rounded bg-zinc-200"></div>
+                          <div class="h-5 rounded bg-zinc-200"></div>
+                          <div class="h-5 rounded bg-zinc-200"></div>
+                          <div class="h-5 rounded bg-zinc-200"></div>
+                        </div>
+                      </div>
+
+                      <span id="theme-check-light" class="hidden absolute top-2 right-2 w-5 h-5 rounded-full bg-zinc-900 text-white flex items-center justify-center shadow">
+                        <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+                      </span>
+                    </div>
+                    <div id="theme-label-light" data-i18n="themeLight" class="text-[13px] font-medium t-muted mt-2">Светлая</div>
+                  </button>
+
+                  <!-- Карточка 3: Тёмная -->
+                  <button type="button" onclick="selectThemeMode('dark')" class="text-left group cursor-pointer focus:outline-none">
+                    <div id="theme-card-dark" class="theme-preview-card relative h-[96px] w-full bg-[#111113] p-2.5 flex gap-2.5">
+                      <div class="w-9 border-r border-zinc-800 pr-2 space-y-1.5">
+                        <div class="flex gap-1">
+                          <span class="w-1.5 h-1.5 rounded-full bg-[#ff5f56]"></span>
+                          <span class="w-1.5 h-1.5 rounded-full bg-[#ffbd2e]"></span>
+                          <span class="w-1.5 h-1.5 rounded-full bg-[#27c93f]"></span>
+                        </div>
+                        <div class="h-1.5 w-5 rounded bg-zinc-700 mt-2"></div>
+                        <div class="h-1.5 w-6 rounded bg-zinc-700"></div>
+                        <div class="h-1.5 w-4 rounded bg-zinc-700"></div>
+                        <div class="h-3 w-full rounded bg-zinc-800 mt-3"></div>
+                      </div>
+                      <div class="flex-1 pt-1.5 space-y-2">
+                        <div class="h-2 w-12 rounded bg-zinc-700"></div>
+                        <div class="grid grid-cols-2 gap-1.5">
+                          <div class="h-5 rounded bg-zinc-800/90"></div>
+                          <div class="h-5 rounded bg-zinc-800/90"></div>
+                          <div class="h-5 rounded bg-zinc-800/90"></div>
+                          <div class="h-5 rounded bg-zinc-800/90"></div>
+                        </div>
+                      </div>
+
+                      <span id="theme-check-dark" class="hidden absolute top-2 right-2 w-5 h-5 rounded-full bg-white text-black flex items-center justify-center shadow">
+                        <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+                      </span>
+                    </div>
+                    <div id="theme-label-dark" data-i18n="themeDark" class="text-[13px] font-medium t-muted mt-2">Тёмная</div>
+                  </button>
+
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- ВКЛАДКА 2: ИГРА И ЗАГРУЗКА -->
+          <div id="panel-game" class="hidden space-y-3.5">
+            <!-- Зеркало загрузки -->
+            <div class="settings-card p-4">
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                  <div data-i18n="mirrorTitle" class="text-[14px] font-semibold t-primary">Откуда качать</div>
+                  <div data-i18n="mirrorHint" class="text-[12px] t-muted mt-0.5">Если выбранный сервер не ответит, лаунчер сам попробует второй.</div>
+                </div>
+                <div class="seg-group inline-flex rounded-xl p-1 shrink-0">
+                  <button type="button" id="mirror-ru" onclick="selectMirror('ru')" data-i18n="mirrorRu" class="seg-btn active px-3.5 py-1.5 rounded-lg text-xs cursor-pointer">Россия</button>
+                  <button type="button" id="mirror-nl" onclick="selectMirror('nl')" data-i18n="mirrorNl" class="seg-btn px-3.5 py-1.5 rounded-lg text-xs font-medium cursor-pointer">Нидерланды</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Папка с игрой -->
+            <div class="settings-card p-4 space-y-2">
+              <div data-i18n="folderTitle" class="text-[14px] font-semibold t-primary">Папка с игрой</div>
+              <div class="flex items-center gap-2">
+                <input id="game-path-input" type="text" value="C:\Users\User\Downloads\VEIL RUST 282 DEVBLOG\VEIL RUST 282 DEVBLOG" class="settings-input flex-1 h-10 px-3.5 rounded-xl text-xs font-mono" />
+                <button type="button" onclick="browseGameFolder()" data-i18n="browseBtn" class="settings-btn-sec h-10 px-4 rounded-xl text-xs font-semibold cursor-pointer shrink-0">
+                  Обзор
+                </button>
+              </div>
+              <div id="folder-auto-hint" data-i18n="folderAuto" class="text-[11px] t-muted truncate">
+                Найдено автоматически: C:\Users\User\Downloads\VEIL RUST 282 DEVBLOG\VEIL RUST 282 DEVBLOG
+              </div>
+            </div>
+
+            <!-- Параметры запуска -->
+            <div class="settings-card p-4 space-y-2.5">
+              <div data-i18n="launchTitle" class="text-[14px] font-semibold t-primary">Параметры запуска</div>
+              <input id="launch-args-input" type="text" value="-window-mode exclusive -nolog -gc.buffer 1024 -force-d3d11 -high -malloc=system" class="settings-input w-full h-10 px-3.5 rounded-xl text-xs font-mono" />
+              <div id="ram-hint" data-i18n="ramHint" class="text-[11px] t-muted">
+                Обнаружено ~7 ГБ ОЗУ — рекомендуем «6–8 ГБ».
+              </div>
+
+              <!-- Пресеты -->
+              <div class="flex flex-wrap items-center gap-2 pt-0.5">
+                <button type="button" onclick="applyLaunchPreset('4gb')" data-i18n="preset4" class="settings-btn-sec px-3 py-1.5 rounded-lg text-xs font-medium cursor-pointer">4 ГБ</button>
+                <button type="button" onclick="applyLaunchPreset('8gb')" data-i18n="preset8" class="settings-btn-sec px-3 py-1.5 rounded-lg text-xs font-medium cursor-pointer">6–8 ГБ</button>
+                <button type="button" onclick="applyLaunchPreset('fps')" data-i18n="presetFps" class="settings-btn-sec px-3 py-1.5 rounded-lg text-xs font-medium cursor-pointer">Макс FPS</button>
+                <button type="button" onclick="applyLaunchPreset('clear')" data-i18n="presetClear" class="settings-btn-sec px-3 py-1.5 rounded-lg text-xs font-medium t-muted cursor-pointer">Очистить</button>
+              </div>
+
+              <!-- Спойлеры -->
+              <div class="pt-1 space-y-1.5 text-xs">
+                <details class="group">
+                  <summary class="cursor-pointer t-secondary hover:t-primary select-none list-none flex items-center gap-1.5">
+                    <span class="text-[10px] transition-transform group-open:rotate-90">▶</span>
+                    <span data-i18n="accMeaning">Что означают параметры</span>
+                  </summary>
+                  <div class="mt-1.5 pl-4 text-[11px] t-muted space-y-1">
+                    <div><code class="t-primary font-mono">-gc.buffer 2048</code> — <span data-i18n="argGc">увеличивает буфер сборщика мусора для снижения микрофризов.</span></div>
+                    <div><code class="t-primary font-mono">-high</code> — <span data-i18n="argHigh">высокий приоритет процесса RustClient.exe в системе.</span></div>
+                    <div><code class="t-primary font-mono">-graphics.waves 0</code> — <span data-i18n="argWaves">отключает 3D-волны на воде для прироста FPS.</span></div>
+                  </div>
+                </details>
+
+                <details class="group">
+                  <summary class="cursor-pointer t-secondary hover:t-primary select-none list-none flex items-center gap-1.5">
+                    <span class="text-[10px] transition-transform group-open:rotate-90">▶</span>
+                    <span data-i18n="accFullList">Полный список (обновляется)</span>
+                  </summary>
+                  <div class="mt-1.5 pl-4 text-[11px] t-muted font-mono">
+                    -window-mode exclusive -nolog -gc.buffer 2048 -high -malloc=system -graphics.waves 0 -effects.maxgibs 0 -force-d3d11
+                  </div>
+                </details>
+              </div>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- Нижняя панель кнопок модального окна -->
+        <div class="settings-divider px-6 py-4 border-t flex items-center justify-end gap-2.5">
+          <button type="button" onclick="cancelSettings()" data-i18n="cancelBtn" class="settings-btn-sec h-10 px-5 rounded-xl text-xs font-semibold cursor-pointer">
+            Отмена
+          </button>
+          <button type="button" onclick="saveSettings()" data-i18n="saveBtn" class="settings-btn-primary h-10 px-6 rounded-xl text-xs font-bold cursor-pointer">
+            Сохранить
+          </button>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- Всплывающее уведомление -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 pointer-events-none opacity-0 transition-opacity duration-200">
+    <div id="toast-text" class="toast-box px-4 py-2.5 rounded-xl backdrop-blur-md text-xs font-medium shadow-xl">
+      Готово
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 0. Rust / Tauri v2 IPC Bridge (работает как в браузере, так и в Tauri)
+    // =========================================================================
+    const LauncherBridge = {
+      isTauri() {
+        return Boolean(window.__TAURI__ && (window.__TAURI__.core?.invoke || window.__TAURI__.invoke));
+      },
+      async invoke(cmd, args = {}) {
+        const inv = window.__TAURI__?.core?.invoke || window.__TAURI__?.invoke;
+        if (inv) return inv(cmd, args);
+        return null;
+      },
+      async minimizeWindow() {
+        if (this.isTauri()) {
+          try { await this.invoke('minimize_window'); return; } catch (_) {}
+        }
+        showToast(t('toastMinimized'));
+      },
+      async toggleMaximize() {
+        if (this.isTauri()) {
+          document.body.classList.add('no-transitions');
+          try { await this.invoke('toggle_maximize'); } catch (_) {}
+          setTimeout(() => document.body.classList.remove('no-transitions'), 180);
+          return;
+        }
+        const win = document.querySelector('.launcher-window');
+        win.classList.toggle('maximized');
+      },
+      async closeWindow() {
+        if (this.isTauri()) {
+          try { await this.invoke('close_window'); return; } catch (_) {}
+        }
+        showToast(t('toastClosing'));
+      },
+      async openExternal(url) {
+        if (this.isTauri()) {
+          try { await this.invoke('open_url', { url }); return true; } catch (_) {}
+        }
+        return false;
+      }
+    };
+
+    // =========================================================================
+    // 1. Локализация RU / EN
+    // =========================================================================
+    const i18n = {
+      ru: {
+        homeTitle: 'На главную',
+        prevBgTitle: 'Предыдущий фон',
+        nextBgTitle: 'Следующий фон',
+        shopTitle: 'Магазин',
+        vkTitle: 'ВКонтакте',
+        settingsTitle: 'Настройки',
+        minimizeTitle: 'Свернуть',
+        maximizeTitle: 'Развернуть',
+        closeTitle: 'Закрыть',
+        prevFactTitle: 'Предыдущий факт',
+        nextFactTitle: 'Следующий факт',
+        playBtn: 'Играть',
+        playChecking: 'Проверка...',
+        playLaunching: 'Запуск...',
+        verifyBtn: 'Проверить файлы',
+        statusReady: 'ГОТОВО К ЗАПУСКУ',
+        statusLaunching: 'ЗАПУСК КЛИЕНТА...',
+        statusSetup: 'ТРЕБУЕТСЯ НАСТРОЙКА',
+        statusError: 'ОШИБКА ПРОВЕРКИ',
+        statusConnecting: 'Подключение к серверу обновлений...',
+        statusDownloading: 'Скачивание:',
+        updatedFiles: 'Обновлено файлов:',
+        step0: 'Проверка клиента',
+        step1: 'Загрузка обновления',
+        step2: 'Подготовка файлов',
+        step3: 'Проверка файлов',
+        step4: 'Готово к запуску',
+        settingsHeader: 'Настройки',
+        tabAppearance: 'Внешний вид',
+        tabGame: 'Игра и загрузка',
+        secAppearanceTitle: 'Внешний вид',
+        secAppearanceSub: 'Выберите внешний вид приложения.',
+        secGameTitle: 'Игра и загрузка',
+        secGameSub: 'Сервер загрузки, путь клиента и параметры запуска Rust.',
+        langTitle: 'Язык',
+        langSub: 'Выберите язык интерфейса',
+        themeTitle: 'Тема',
+        themeSub: 'Выберите внешний вид приложения.',
+        themeSystem: 'Системная',
+        themeLight: 'Светлая',
+        themeDark: 'Тёмная',
+        mirrorTitle: 'Откуда качать',
+        mirrorHint: 'Если выбранный сервер не ответит, лаунчер сам попробует второй.',
+        mirrorRu: 'Россия',
+        mirrorNl: 'Нидерланды',
+        folderTitle: 'Папка с игрой',
+        browseBtn: 'Обзор',
+        folderAuto: 'Найдено автоматически: C:\\Users\\User\\Downloads\\VEIL RUST 282 DEVBLOG\\VEIL RUST 282 DEVBLOG',
+        launchTitle: 'Параметры запуска',
+        ramHint: 'Обнаружено ~7 ГБ ОЗУ — рекомендуем «6–8 ГБ».',
+        preset4: '4 ГБ',
+        preset8: '6–8 ГБ',
+        presetFps: 'Макс FPS',
+        presetClear: 'Очистить',
+        accMeaning: 'Что означают параметры',
+        accFullList: 'Полный список (обновляется)',
+        argGc: 'увеличивает буфер сборщика мусора для снижения микрофризов.',
+        argHigh: 'высокий приоритет процесса RustClient.exe в системе.',
+        argWaves: 'отключает 3D-волны на воде для прироста FPS.',
+        cancelBtn: 'Отмена',
+        saveBtn: 'Сохранить',
+        toastSaved: 'Настройки сохранены',
+        toastShop: 'Магазин привилегий VEIL RUST',
+        toastMinimized: 'Окно свёрнуто',
+        toastClosing: 'Закрытие лаунчера...',
+        toastVerified: 'Все файлы успешно проверены',
+        toastPathEmpty: 'Укажите папку с игрой в настройках',
+        checkUpdatesBtn: 'Проверить обновления',
+        checkingUpdates: 'Проверка обновлений лаунчера...',
+        upToDate: 'Установлена последняя версия',
+        updateAvailable: 'Доступно обновление лаунчера',
+        updateNowBtn: 'Обновить',
+        updatingBtn: 'Обновление...',
+        updateError: 'Не удалось проверить обновления',
+        facts: [
+          { num: 'Факт №1 / 10', text: 'Рейты на VEIL RUST: X2–X4, доступны киты, телепортация, скины и танцы.' },
+          { num: 'Факт №2 / 10', text: 'Вайпы каждую неделю: чередуются обычный вайп карты и глобальный вайп изучений.' },
+          { num: 'Факт №3 / 10', text: 'В клиенте есть механики нового Rust: настраиваемый прицел, смена цветов, новые баррикады и отдача.' },
+          { num: 'Факт №4 / 10', text: 'Если сервер не появился в списке — открой F1 и введи: connect 5.42.211.190:35000.' },
+          { num: 'Факт №5 / 10', text: 'Клиент оптимизирован для слабых ПК: минимум 8 ГБ ОЗУ, GTX 550 Ti / HD 7770 и ~30 ГБ на диске.' },
+          { num: 'Факт №6 / 10', text: 'На сервере работают рейд-блок и комбат-блок для честного PvP и рейдов.' },
+          { num: 'Факт №7 / 10', text: 'Поддержка и апелляции (в течение 3 дней) принимаются через тикеты Discord, VK и Telegram.' },
+          { num: 'Факт №8 / 10', text: 'Набор в Медиа и Чат-модераторы всегда открыт — подать заявку можно в Discord проекта.' },
+          { num: 'Факт №9 / 10', text: 'Нашёл баг или уязвимость? Сообщи в тикет — использование и сокрытие багов запрещено.' },
+          { num: 'Факт №10 / 10', text: 'Проверки игроков проходят только через Discord и AnyDesk — следи за правилами сервера.' }
+        ]
+      },
+      en: {
+        homeTitle: 'Home',
+        prevBgTitle: 'Previous background',
+        nextBgTitle: 'Next background',
+        shopTitle: 'Store',
+        vkTitle: 'VK',
+        settingsTitle: 'Settings',
+        minimizeTitle: 'Minimize',
+        maximizeTitle: 'Maximize',
+        closeTitle: 'Close',
+        prevFactTitle: 'Previous fact',
+        nextFactTitle: 'Next fact',
+        playBtn: 'Play',
+        playChecking: 'Verifying...',
+        playLaunching: 'Launching...',
+        verifyBtn: 'Verify files',
+        statusReady: 'READY TO LAUNCH',
+        statusLaunching: 'LAUNCHING CLIENT...',
+        statusSetup: 'SETUP REQUIRED',
+        statusError: 'VERIFICATION ERROR',
+        statusConnecting: 'Connecting to update server...',
+        statusDownloading: 'Downloading:',
+        updatedFiles: 'Files updated:',
+        step0: 'Client check',
+        step1: 'Downloading update',
+        step2: 'Preparing files',
+        step3: 'Verifying files',
+        step4: 'Ready to launch',
+        settingsHeader: 'Settings',
+        tabAppearance: 'Appearance',
+        tabGame: 'Game & Downloads',
+        secAppearanceTitle: 'Appearance',
+        secAppearanceSub: 'Choose the appearance of the application.',
+        secGameTitle: 'Game & Downloads',
+        secGameSub: 'Download mirror, game directory and Rust launch arguments.',
+        langTitle: 'Language',
+        langSub: 'Select interface language',
+        themeTitle: 'Theme',
+        themeSub: 'Choose the appearance of the application.',
+        themeSystem: 'System',
+        themeLight: 'Light',
+        themeDark: 'Dark',
+        mirrorTitle: 'Download server',
+        mirrorHint: 'If the selected server does not respond, the launcher will try the second one.',
+        mirrorRu: 'Russia',
+        mirrorNl: 'Netherlands',
+        folderTitle: 'Game folder',
+        browseBtn: 'Browse',
+        folderAuto: 'Auto-detected: C:\\Users\\User\\Downloads\\VEIL RUST 282 DEVBLOG\\VEIL RUST 282 DEVBLOG',
+        launchTitle: 'Launch arguments',
+        ramHint: 'Detected ~7 GB RAM — «6–8 GB» preset recommended.',
+        preset4: '4 GB',
+        preset8: '6–8 GB',
+        presetFps: 'Max FPS',
+        presetClear: 'Clear',
+        accMeaning: 'What arguments mean',
+        accFullList: 'Full list (updated)',
+        argGc: 'increases garbage collector buffer to reduce micro-stutters.',
+        argHigh: 'sets high CPU priority for RustClient.exe.',
+        argWaves: 'disables 3D water waves for higher FPS.',
+        cancelBtn: 'Cancel',
+        saveBtn: 'Save',
+        toastSaved: 'Settings saved',
+        toastShop: 'VEIL RUST Privilege Store',
+        toastMinimized: 'Window minimized',
+        toastClosing: 'Closing launcher...',
+        toastVerified: 'All files verified successfully',
+        toastPathEmpty: 'Specify game folder in settings first',
+        checkUpdatesBtn: 'Check for updates',
+        checkingUpdates: 'Checking for launcher updates...',
+        upToDate: 'Launcher is up to date',
+        updateAvailable: 'Launcher update available',
+        updateNowBtn: 'Update',
+        updatingBtn: 'Updating...',
+        updateError: 'Could not check for updates',
+        facts: [
+          { num: 'Fact #1 / 10', text: 'VEIL RUST rates are X2–X4 with kits, teleportation, skins, and dances.' },
+          { num: 'Fact #2 / 10', text: 'Weekly wipes alternate between a map wipe and a full global blueprint wipe.' },
+          { num: 'Fact #3 / 10', text: 'Includes modern Rust mechanics: custom crosshair, marker colors, new barricades, and recoil.' },
+          { num: 'Fact #4 / 10', text: 'Server not showing in the list? Open F1 console and type: connect 5.42.211.190:35000.' },
+          { num: 'Fact #5 / 10', text: 'Optimized for low-end PCs: 8 GB RAM, GTX 550 Ti / HD 7770, and ~30 GB disk space.' },
+          { num: 'Fact #6 / 10', text: 'Raid block and combat block are active to keep PvP and raids fair.' },
+          { num: 'Fact #7 / 10', text: 'Support and ban appeals (within 3 days) are handled via Discord tickets, VK, and Telegram.' },
+          { num: 'Fact #8 / 10', text: 'Media and Chat Moderator applications are always open in the official Discord.' },
+          { num: 'Fact #9 / 10', text: 'Found a bug or exploit? Report it to staff via ticket — exploiting bugs is prohibited.' },
+          { num: 'Fact #10 / 10', text: 'Player checks are conducted exclusively via Discord and AnyDesk.' }
+        ]
+      }
+    };
+
+    const STORAGE_KEY = 'veil_rust_launcher_cfg_v1';
+
+    const appState = {
+      lang: 'ru',
+      themeMode: 'dark',
+      activeSettingsTab: 'appearance',
+      mirror: 'ru',
+      currentStep: 4,
+      lastVerifiedCount: null,
+      statusMode: 'ready',
+      statusStepKey: 'statusReady',
+      statusPayload: null,
+      backup: null
+    };
+
+    function renderStatusText() {
+      const titleEl = document.getElementById('status-title');
+      const subEl = document.getElementById('status-subtitle');
+      const speedEl = document.getElementById('status-speed');
+      if (!titleEl || !subEl) return;
+
+      if (speedEl) {
+        const p = appState.statusPayload;
+        if (appState.statusMode === 'checking' && p && typeof p.speedMbps === 'number' && p.speedMbps >= 0.05 && !p.finished) {
+          const unit = appState.lang === 'ru' ? 'МБ/с' : 'MB/s';
+          speedEl.textContent = `${p.speedMbps.toFixed(1)} ${unit}`;
+          speedEl.classList.remove('hidden');
+        } else {
+          speedEl.classList.add('hidden');
+        }
+      }
+
+      if (appState.statusMode === 'setup') {
+        titleEl.textContent = t('statusSetup');
+        subEl.textContent = t('toastPathEmpty');
+      } else if (appState.statusMode === 'error') {
+        titleEl.textContent = t('statusError');
+        subEl.textContent = String(appState.statusPayload || 'Error');
+      } else if (appState.statusMode === 'checking') {
+        titleEl.textContent = t(appState.statusStepKey || 'step0').toUpperCase();
+        const p = appState.statusPayload;
+        if (!p) {
+          subEl.textContent = t('statusConnecting');
+        } else if (p.totalToDownload > 0 && p.step === 1) {
+          subEl.textContent = `${t('statusDownloading')} ${p.downloadedFiles} / ${p.totalToDownload}`;
+        } else if (p.totalFiles > 0) {
+          subEl.textContent = `${t('updatedFiles')} ${p.currentFiles} / ${p.totalFiles}`;
+        } else {
+          subEl.textContent = t('statusConnecting');
+        }
+      } else {
+        titleEl.textContent = t('statusReady');
+        const cnt = appState.lastVerifiedCount !== null ? appState.lastVerifiedCount : 1984;
+        subEl.textContent = `${t('updatedFiles')} ${cnt}`;
+      }
+    }
+
+    function t(key) {
+      return i18n[appState.lang][key] || key;
+    }
+
+    function loadSavedConfig() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return;
+        const cfg = JSON.parse(raw);
+        if (cfg.lang && i18n[cfg.lang]) appState.lang = cfg.lang;
+        if (['system', 'light', 'dark'].includes(cfg.themeMode)) appState.themeMode = cfg.themeMode;
+        if (['ru', 'nl'].includes(cfg.mirror)) appState.mirror = cfg.mirror;
+        if (typeof cfg.gamePath === 'string') document.getElementById('game-path-input').value = cfg.gamePath;
+        if (typeof cfg.launchArgs === 'string') document.getElementById('launch-args-input').value = cfg.launchArgs;
+      } catch (_) {}
+    }
+
+    function persistConfig() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          lang: appState.lang,
+          themeMode: appState.themeMode,
+          mirror: appState.mirror,
+          gamePath: document.getElementById('game-path-input').value,
+          launchArgs: document.getElementById('launch-args-input').value
+        }));
+      } catch (_) {}
+    }
+
+    // =========================================================================
+    // 2. Встроенные скриншоты Rust (9 локальных файлов в assets/wallpapers)
+    // =========================================================================
+    const defaultWallpapers = [
+      { url: './assets/wallpapers/01-storm-sea.jpg', ru: 'Шторм в море', en: 'Ocean Storm' },
+      { url: './assets/wallpapers/02-arctic-snowmobile.jpg', ru: 'Арктика · Снегоход', en: 'Arctic · Snowmobile' },
+      { url: './assets/wallpapers/03-oilrig.jpg', ru: 'Нефтяная вышка', en: 'Oil Rig' },
+      { url: './assets/wallpapers/04-underwater-lab.jpg', ru: 'Подводная лаба', en: 'Underwater Lab' },
+      { url: './assets/wallpapers/05-diver-shark.jpg', ru: 'Глубины океана', en: 'Deep Ocean' },
+      { url: './assets/wallpapers/06-excavator.jpg', ru: 'Карьер Экскаватор', en: 'Giant Excavator' },
+      { url: './assets/wallpapers/07-frontier-rider.jpg', ru: 'На закате', en: 'Frontier Sunset' },
+      { url: './assets/wallpapers/08-workbench.jpg', ru: 'Верстак и чертежи', en: 'Workbench & BPs' },
+      { url: './assets/wallpapers/09-ak-runes.jpg', ru: 'Штурмовая винтовка', en: 'Assault Rifle' },
+      { url: './assets/wallpapers/10-c4-detonator.jpg', ru: 'Взрывчатка C4', en: 'C4 & Detonator' },
+      { url: './assets/wallpapers/11-auto-turret.jpg', ru: 'Автотурель', en: 'Auto Turret' },
+      { url: './assets/wallpapers/12-industrial-pipes.jpg', ru: 'Индустриальная система', en: 'Industrial Pipes' },
+      { url: './assets/wallpapers/13-night-raid-nvg.jpg', ru: 'Ночной рейд', en: 'Night Raid' },
+      { url: './assets/wallpapers/14-nvg-goggles.jpg', ru: 'Прибор ночного видения', en: 'Night Vision Goggles' },
+      { url: './assets/wallpapers/15-boat-flute.jpg', ru: 'Привал в лодке', en: 'Boat Camp' },
+      { url: './assets/wallpapers/16-workcart-desert.jpg', ru: 'Дрезина в пустыне', en: 'Desert Workcart' },
+      { url: './assets/wallpapers/17-barbeque-cabin.jpg', ru: 'Вечер у мангала', en: 'Evening Barbeque' },
+      { url: './assets/wallpapers/18-submarine-sonar.jpg', ru: 'Подлодка и сонар', en: 'Submarine Sonar' }
+    ];
+
+    const stageEl = document.getElementById('wallpaper-stage');
+
+    let activeWallpapers = [...defaultWallpapers];
+    let slides = [];
+    let currentSlide = 0;
+    let slideTimer = null;
+
+    function getWallpaperLabel(item, idx) {
+      return appState.lang === 'ru' ? (item.ru || item.label || `Фон ${idx + 1}`) : (item.en || item.label || `Scene ${idx + 1}`);
+    }
+
+    function buildSlideshow(items) {
+      activeWallpapers = items;
+      stageEl.innerHTML = '';
+      currentSlide = 0;
+
+      items.forEach((item, idx) => {
+        const img = document.createElement('img');
+        img.className = idx === 0 ? 'bg-slide active' : 'bg-slide';
+        img.alt = getWallpaperLabel(item, idx);
+        img.decoding = 'async';
+        img.src = item.url;
+        img.onerror = function () {
+          this.style.display = 'none';
+        };
+        stageEl.appendChild(img);
+      });
+
+      slides = stageEl.querySelectorAll('.bg-slide');
+      restartSlideshow();
+    }
+
+    function goToSlide(index) {
+      if (!slides.length) return;
+      slides[currentSlide].classList.remove('active');
+      currentSlide = (index + slides.length) % slides.length;
+      slides[currentSlide].classList.add('active');
+    }
+
+    function prevWallpaper() {
+      goToSlide(currentSlide - 1);
+      restartSlideshow();
+    }
+
+    function nextWallpaper() {
+      goToSlide(currentSlide + 1);
+      restartSlideshow();
+    }
+
+    function restartSlideshow() {
+      clearInterval(slideTimer);
+      if (slides.length > 1) {
+        slideTimer = setInterval(() => {
+          goToSlide(currentSlide + 1);
+        }, 7000);
+      }
+    }
+
+    function goHome() {
+      const modal = document.getElementById('settings-modal');
+      if (modal && !modal.classList.contains('hidden')) {
+        cancelSettings();
+      }
+    }
+
+    // =========================================================================
+    // 3. Внешние ссылки
+    // =========================================================================
+
+    function openExternal(url, fallbackToast) {
+      LauncherBridge.openExternal(url).then(handled => {
+        if (!handled) {
+          window.open(url, '_blank', 'noopener,noreferrer');
+          showToast(fallbackToast);
+        }
+      });
+    }
+
+    // =========================================================================
+    // 4. Проверка файлов и запуск игры
+    // =========================================================================
+    let isVerifying = false;
+
+    function updateStepsUI(activeStepIdx, finished = false) {
+      appState.currentStep = activeStepIdx;
+      const steps = document.querySelectorAll('.step-item');
+      steps.forEach((el, idx) => {
+        el.classList.remove('done', 'active');
+        if (finished ? idx <= activeStepIdx : idx < activeStepIdx) {
+          el.classList.add('done');
+        } else if (idx === activeStepIdx) {
+          el.classList.add('active');
+        }
+      });
+    }
+
+    async function runVerification() {
+      if (isVerifying) return;
+      const gamePath = document.getElementById('game-path-input').value.trim();
+      if (!gamePath && LauncherBridge.isTauri()) {
+        showToast(t('toastPathEmpty'));
+        openSettings();
+        switchSettingsTab('game');
+        return;
+      }
+
+      isVerifying = true;
+      const playBtn = document.getElementById('play-btn');
+      const playLabel = document.getElementById('play-label');
+      const verifyBtn = document.getElementById('verify-btn');
+      const titleEl = document.getElementById('status-title');
+      const subEl = document.getElementById('status-subtitle');
+      const pctEl = document.getElementById('status-percent');
+      const barEl = document.getElementById('progress-bar');
+
+      playBtn.classList.add('opacity-50', 'pointer-events-none');
+      verifyBtn.classList.add('opacity-50', 'pointer-events-none');
+      playLabel.textContent = t('playChecking');
+
+      if (LauncherBridge.isTauri()) {
+        const stepTitleKeys = ['step0', 'step1', 'step2', 'step3', 'step4'];
+        let unlisten = null;
+        try {
+          if (window.__TAURI__?.event?.listen) {
+            unlisten = await window.__TAURI__.event.listen('verify-progress', (event) => {
+              const p = event.payload;
+              if (!p) return;
+              const key = stepTitleKeys[p.step] || 'step0';
+              appState.statusMode = 'checking';
+              appState.statusStepKey = key;
+              appState.statusPayload = p;
+              renderStatusText();
+              pctEl.textContent = `${p.percent}%`;
+              barEl.style.width = `${p.percent}%`;
+              updateStepsUI(p.step, p.finished);
+            });
+          }
+
+          const res = await LauncherBridge.invoke('verify_and_update', {
+            gamePath,
+            mirror: appState.mirror
+          });
+
+          if (res) {
+            appState.lastVerifiedCount = res.totalFiles;
+            appState.statusMode = 'ready';
+            appState.statusStepKey = 'statusReady';
+            appState.statusPayload = null;
+            renderStatusText();
+            pctEl.textContent = '100%';
+            barEl.style.width = '100%';
+            updateStepsUI(4, true);
+          }
+          showToast(t('toastVerified'));
+        } catch (err) {
+          appState.statusMode = 'error';
+          appState.statusPayload = err;
+          renderStatusText();
+          showToast(String(err || 'Verification failed'));
+        } finally {
+          if (unlisten) unlisten();
+          playBtn.classList.remove('opacity-50', 'pointer-events-none');
+          verifyBtn.classList.remove('opacity-50', 'pointer-events-none');
+          playLabel.textContent = t('playBtn');
+          isVerifying = false;
+        }
+        return;
+      }
+
+      const stages = [
+        { step: 0, pct: 18, files: 356, titleKey: 'step0' },
+        { step: 1, pct: 44, files: 874, titleKey: 'step1' },
+        { step: 2, pct: 68, files: 1349, titleKey: 'step2' },
+        { step: 3, pct: 91, files: 1805, titleKey: 'step3' },
+        { step: 4, pct: 100, files: 1984, titleKey: 'step4' }
+      ];
+
+      let i = 0;
+
+      function applyStage(s) {
+        titleEl.textContent = t(s.titleKey).toUpperCase();
+        subEl.textContent = `${t('updatedFiles')} ${s.files}`;
+        pctEl.textContent = `${s.pct}%`;
+        barEl.style.width = `${s.pct}%`;
+        updateStepsUI(s.step, s.step === 4);
+      }
+
+      applyStage(stages[0]);
+
+      const interval = setInterval(() => {
+        i++;
+        if (i < stages.length) {
+          applyStage(stages[i]);
+        } else {
+          clearInterval(interval);
+          playBtn.classList.remove('opacity-50', 'pointer-events-none');
+          verifyBtn.classList.remove('opacity-50', 'pointer-events-none');
+          playLabel.textContent = t('playBtn');
+          isVerifying = false;
+          showToast(t('toastVerified'));
+        }
+      }, 480);
+    }
+
+    async function launchGame() {
+      if (isVerifying) return;
+      const gamePath = document.getElementById('game-path-input').value.trim();
+      if (!gamePath) {
+        showToast(t('toastPathEmpty'));
+        openSettings();
+        switchSettingsTab('game');
+        return;
+      }
+
+      const playLabel = document.getElementById('play-label');
+      const titleEl = document.getElementById('status-title');
+
+      playLabel.textContent = t('playLaunching');
+      titleEl.textContent = t('statusLaunching');
+
+      try {
+        await LauncherBridge.invoke('launch_game', {
+          gamePath,
+          launchArgs: document.getElementById('launch-args-input').value.trim()
+        });
+        showToast(appState.lang === 'ru' ? 'Запуск VEIL RUST...' : 'Launching VEIL RUST...');
+      } catch (err) {
+        showToast(String(err || 'Launch failed'));
+        playLabel.textContent = t('playBtn');
+        titleEl.textContent = t('statusReady');
+        return;
+      }
+
+      setTimeout(() => {
+        playLabel.textContent = t('playBtn');
+        titleEl.textContent = t('statusReady');
+      }, 2200);
+    }
+
+    // =========================================================================
+    // 5. Карусель фактов (с автопрокруткой и паузой при наведении)
+    // =========================================================================
+    let factIndex = 0;
+    let factTimer = null;
+
+    function renderFact(animate = false) {
+      const list = t('facts');
+      const contentEl = document.getElementById('fact-content');
+      if (animate) {
+        contentEl.style.opacity = '0';
+        setTimeout(() => {
+          document.getElementById('fact-number').textContent = list[factIndex].num;
+          document.getElementById('fact-text').textContent = list[factIndex].text;
+          contentEl.style.opacity = '1';
+        }, 160);
+      } else {
+        document.getElementById('fact-number').textContent = list[factIndex].num;
+        document.getElementById('fact-text').textContent = list[factIndex].text;
+      }
+    }
+
+    function nextFact() {
+      const list = t('facts');
+      factIndex = (factIndex + 1) % list.length;
+      renderFact(true);
+      restartFactTimer();
+    }
+
+    function prevFact() {
+      const list = t('facts');
+      factIndex = (factIndex - 1 + list.length) % list.length;
+      renderFact(true);
+      restartFactTimer();
+    }
+
+    function restartFactTimer() {
+      clearInterval(factTimer);
+      factTimer = setInterval(() => {
+        const list = t('facts');
+        factIndex = (factIndex + 1) % list.length;
+        renderFact(true);
+      }, 10000);
+    }
+
+    const factsCard = document.getElementById('facts-card');
+    factsCard.addEventListener('mouseenter', () => clearInterval(factTimer));
+    factsCard.addEventListener('mouseleave', () => restartFactTimer());
+
+    // =========================================================================
+    // 6. Тема, язык и настройки
+    // =========================================================================
+    const systemDarkQuery = window.matchMedia('(prefers-color-scheme: dark)');
+
+    function applyTheme(mode) {
+      appState.themeMode = mode;
+      const effectiveDark = mode === 'dark' || (mode === 'system' && systemDarkQuery.matches);
+      document.body.classList.toggle('light-theme', !effectiveDark);
+
+      ['system', 'light', 'dark'].forEach(m => {
+        const card = document.getElementById(`theme-card-${m}`);
+        const check = document.getElementById(`theme-check-${m}`);
+        const label = document.getElementById(`theme-label-${m}`);
+        const isSelected = m === mode;
+        card.classList.toggle('selected', isSelected);
+        check.classList.toggle('hidden', !isSelected);
+        label.className = `text-[13px] mt-2 ${isSelected ? 'font-semibold t-primary' : 'font-medium t-muted'}`;
+      });
+    }
+
+    systemDarkQuery.addEventListener('change', () => {
+      if (appState.themeMode === 'system') applyTheme('system');
+    });
+
+    function selectThemeMode(mode) {
+      applyTheme(mode);
+    }
+
+    function applyLanguage() {
+      document.documentElement.lang = appState.lang;
+
+      document.querySelectorAll('[data-i18n]').forEach(el => {
+        const key = el.getAttribute('data-i18n');
+        if (i18n[appState.lang][key]) {
+          el.textContent = i18n[appState.lang][key];
+        }
+      });
+
+      document.querySelectorAll('[data-i18n-title]').forEach(el => {
+        const key = el.getAttribute('data-i18n-title');
+        if (i18n[appState.lang][key]) {
+          el.title = i18n[appState.lang][key];
+        }
+      });
+
+      if (isVerifying) {
+        document.getElementById('play-label').textContent = t('playChecking');
+      }
+      renderStatusText();
+
+      renderFact(false);
+      updateSettingsSectionHeader(appState.activeSettingsTab);
+
+      document.getElementById('lang-flag').textContent = appState.lang === 'ru' ? '🇷🇺' : '🇬🇧';
+      document.getElementById('lang-current-label').textContent = appState.lang === 'ru' ? 'Русский' : 'English';
+      document.getElementById('lang-check-ru').classList.toggle('hidden', appState.lang !== 'ru');
+      document.getElementById('lang-check-en').classList.toggle('hidden', appState.lang !== 'en');
+    }
+
+    function toggleLangDropdown() {
+      document.getElementById('lang-dropdown-menu').classList.toggle('hidden');
+    }
+
+    function setLanguage(lang) {
+      appState.lang = lang;
+      document.getElementById('lang-dropdown-menu').classList.add('hidden');
+      applyLanguage();
+    }
+
+    document.addEventListener('click', (e) => {
+      const wrap = document.getElementById('lang-dropdown-wrap');
+      if (wrap && !wrap.contains(e.target)) {
+        document.getElementById('lang-dropdown-menu').classList.add('hidden');
+      }
+    });
+
+    function updateSettingsSectionHeader(tab) {
+      const titleEl = document.getElementById('settings-section-title');
+      const subEl = document.getElementById('settings-section-subtitle');
+      if (tab === 'appearance') {
+        titleEl.textContent = t('secAppearanceTitle');
+        subEl.textContent = t('secAppearanceSub');
+      } else {
+        titleEl.textContent = t('secGameTitle');
+        subEl.textContent = t('secGameSub');
+      }
+    }
+
+    function switchSettingsTab(tab) {
+      appState.activeSettingsTab = tab;
+      document.querySelectorAll('.settings-nav-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.getAttribute('data-tab') === tab);
+      });
+      ['appearance', 'game'].forEach(p => {
+        document.getElementById(`panel-${p}`).classList.toggle('hidden', p !== tab);
+      });
+      updateSettingsSectionHeader(tab);
+    }
+
+    function selectMirror(mirror) {
+      appState.mirror = mirror;
+      document.getElementById('mirror-ru').classList.toggle('active', mirror === 'ru');
+      document.getElementById('mirror-nl').classList.toggle('active', mirror === 'nl');
+    }
+
+    async function browseGameFolder() {
+      const input = document.getElementById('game-path-input');
+      if (LauncherBridge.isTauri()) {
+        try {
+          const picked = await LauncherBridge.invoke('pick_game_folder', {
+            initialDir: input.value.trim() || null
+          });
+          if (typeof picked === 'string' && picked.length > 0) {
+            input.value = picked;
+            showToast(appState.lang === 'ru' ? 'Путь к клиенту обновлён' : 'Client directory updated');
+          }
+        } catch (err) {
+          showToast(String(err || 'Folder picker error'));
+        }
+        return;
+      }
+
+      showToast(appState.lang === 'ru' ? 'Выбор папки доступен в .exe лаунчере' : 'Folder picker is available in the .exe launcher');
+    }
+
+    function applyLaunchPreset(preset) {
+      const input = document.getElementById('launch-args-input');
+      if (preset === '4gb') {
+        input.value = '-window-mode exclusive -nolog -gc.buffer 256 -force-d3d11';
+      } else if (preset === '8gb') {
+        input.value = '-window-mode exclusive -nolog -gc.buffer 1024 -force-d3d11 -high -malloc=system';
+      } else if (preset === 'fps') {
+        input.value = '-window-mode exclusive -nolog -gc.buffer 2048 -high -malloc=system -graphics.waves 0 -effects.maxgibs 0';
+      } else if (preset === 'clear') {
+        input.value = '';
+      }
+    }
+
+    function openSettings() {
+      appState.backup = {
+        lang: appState.lang,
+        themeMode: appState.themeMode,
+        mirror: appState.mirror,
+        gamePath: document.getElementById('game-path-input').value,
+        launchArgs: document.getElementById('launch-args-input').value
+      };
+
+      const modal = document.getElementById('settings-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeSettingsModal() {
+      document.getElementById('lang-dropdown-menu').classList.add('hidden');
+      const modal = document.getElementById('settings-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function cancelSettings() {
+      if (appState.backup) {
+        appState.lang = appState.backup.lang;
+        appState.themeMode = appState.backup.themeMode;
+        selectMirror(appState.backup.mirror);
+        document.getElementById('game-path-input').value = appState.backup.gamePath;
+        document.getElementById('launch-args-input').value = appState.backup.launchArgs;
+        applyTheme(appState.themeMode);
+        applyLanguage();
+      }
+      closeSettingsModal();
+    }
+
+    async function saveSettings() {
+      appState.backup = null;
+      persistConfig();
+      if (LauncherBridge.isTauri()) {
+        try {
+          await LauncherBridge.invoke('save_config', {
+            config: {
+              lang: appState.lang,
+              themeMode: appState.themeMode,
+              mirror: appState.mirror,
+              gamePath: document.getElementById('game-path-input').value.trim(),
+              launchArgs: document.getElementById('launch-args-input').value.trim()
+            }
+          });
+        } catch (_) {}
+      }
+      closeSettingsModal();
+      showToast(t('toastSaved'));
+    }
+
+    function handleBackdropClick(e) {
+      if (e.target.id === 'settings-modal') {
+        cancelSettings();
+      }
+    }
+
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        const modal = document.getElementById('settings-modal');
+        if (!modal.classList.contains('hidden')) {
+          cancelSettings();
+        }
+      }
+    });
+
+    // =========================================================================
+    // 7. Уведомления и инициализация
+    // =========================================================================
+    let toastTimer;
+    function showToast(text) {
+      const toast = document.getElementById('toast');
+      document.getElementById('toast-text').textContent = text;
+      toast.classList.remove('opacity-0');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.add('opacity-0');
+      }, 2200);
+    }
+
+    // =========================================================================
+    // 7b. Автообновление лаунчера с GitHub Releases
+    // =========================================================================
+    const launcherUpdateState = {
+      checking: false,
+      installing: false,
+      hasUpdate: false,
+      latestVersion: null,
+      downloadUrl: null,
+      hideTimer: null
+    };
+
+    function dismissUpdateBanner() {
+      const banner = document.getElementById('update-banner');
+      if (banner) banner.classList.add('hidden');
+      clearTimeout(launcherUpdateState.hideTimer);
+    }
+
+    function showUpdateBanner({ text, dotClass, showButton, autoHideMs }) {
+      const banner = document.getElementById('update-banner');
+      const dot = document.getElementById('update-banner-dot');
+      const txt = document.getElementById('update-banner-text');
+      const btn = document.getElementById('update-banner-btn');
+      if (!banner || !dot || !txt || !btn) return;
+
+      clearTimeout(launcherUpdateState.hideTimer);
+      txt.textContent = text;
+      dot.className = `w-1.5 h-1.5 rounded-full shrink-0 ${dotClass}`;
+      btn.classList.toggle('hidden', !showButton);
+      banner.classList.remove('hidden');
+
+      if (autoHideMs > 0) {
+        launcherUpdateState.hideTimer = setTimeout(() => {
+          banner.classList.add('hidden');
+        }, autoHideMs);
+      }
+    }
+
+    function handleSettingsUpdateClick() {
+      if (launcherUpdateState.installing) return;
+      if (launcherUpdateState.hasUpdate && launcherUpdateState.downloadUrl) {
+        installLauncherUpdate();
+      } else {
+        checkLauncherUpdate(true);
+      }
+    }
+
+    async function checkLauncherUpdate(manual = false) {
+      if (launcherUpdateState.checking || launcherUpdateState.installing) return;
+      if (!LauncherBridge.isTauri()) {
+        if (manual) showToast(t('upToDate'));
+        return;
+      }
+
+      launcherUpdateState.checking = true;
+      const settingsLabel = document.getElementById('settings-update-label');
+      const settingsStatus = document.getElementById('settings-update-status');
+      if (settingsLabel) settingsLabel.textContent = t('checkingUpdates');
+
+      showUpdateBanner({
+        text: t('checkingUpdates'),
+        dotClass: 'bg-zinc-400 animate-pulse',
+        showButton: false,
+        autoHideMs: 0
+      });
+
+      try {
+        const res = await LauncherBridge.invoke('check_launcher_update');
+        if (res && res.hasUpdate && res.downloadUrl) {
+          launcherUpdateState.hasUpdate = true;
+          launcherUpdateState.latestVersion = res.latestVersion;
+          launcherUpdateState.downloadUrl = res.downloadUrl;
+
+          const msg = `${t('updateAvailable')} v${res.latestVersion}`;
+          showUpdateBanner({
+            text: msg,
+            dotClass: 'bg-emerald-400',
+            showButton: true,
+            autoHideMs: 0
+          });
+          if (settingsLabel) settingsLabel.textContent = `${t('updateNowBtn')} v${res.latestVersion}`;
+          if (settingsStatus) settingsStatus.textContent = `v${res.currentVersion} → v${res.latestVersion}`;
+          if (manual) showToast(msg);
+        } else {
+          launcherUpdateState.hasUpdate = false;
+          launcherUpdateState.downloadUrl = null;
+          const cur = res?.currentVersion || '1.0.0';
+          showUpdateBanner({
+            text: `${t('upToDate')} (v${cur})`,
+            dotClass: 'bg-emerald-400',
+            showButton: false,
+            autoHideMs: 2600
+          });
+          if (settingsLabel) settingsLabel.textContent = t('checkUpdatesBtn');
+          if (settingsStatus) settingsStatus.textContent = `VEIL RUST Client v${cur}`;
+          if (manual) showToast(`${t('upToDate')} (v${cur})`);
+        }
+      } catch (err) {
+        if (settingsLabel) settingsLabel.textContent = t('checkUpdatesBtn');
+        if (manual) {
+          showUpdateBanner({
+            text: t('updateError'),
+            dotClass: 'bg-amber-400',
+            showButton: false,
+            autoHideMs: 3200
+          });
+          showToast(t('updateError'));
+        } else {
+          dismissUpdateBanner();
+        }
+      } finally {
+        launcherUpdateState.checking = false;
+      }
+    }
+
+    async function installLauncherUpdate() {
+      if (launcherUpdateState.installing || !launcherUpdateState.downloadUrl) return;
+      launcherUpdateState.installing = true;
+
+      const bannerBtn = document.getElementById('update-banner-btn');
+      const settingsLabel = document.getElementById('settings-update-label');
+      if (bannerBtn) {
+        bannerBtn.textContent = t('updatingBtn');
+        bannerBtn.classList.add('opacity-60', 'pointer-events-none');
+      }
+      if (settingsLabel) settingsLabel.textContent = t('updatingBtn');
+
+      let unlisten = null;
+      try {
+        if (window.__TAURI__?.event?.listen) {
+          unlisten = await window.__TAURI__.event.listen('launcher-update-progress', (ev) => {
+            const pct = ev.payload?.percent;
+            if (typeof pct === 'number') {
+              const txt = `${pct}%`;
+              if (bannerBtn) bannerBtn.textContent = txt;
+              if (settingsLabel) settingsLabel.textContent = `${t('updatingBtn')} ${txt}`;
+            }
+          });
+        }
+        await LauncherBridge.invoke('install_launcher_update', {
+          downloadUrl: launcherUpdateState.downloadUrl
+        });
+      } catch (err) {
+        showToast(String(err || 'Update failed'));
+        launcherUpdateState.installing = false;
+        if (bannerBtn) {
+          bannerBtn.textContent = t('updateNowBtn');
+          bannerBtn.classList.remove('opacity-60', 'pointer-events-none');
+        }
+        if (settingsLabel) settingsLabel.textContent = `${t('updateNowBtn')} v${launcherUpdateState.latestVersion || ''}`;
+      } finally {
+        if (unlisten) unlisten();
+      }
+    }
+
+    async function refreshServersStatus() {
+      if (!LauncherBridge.isTauri()) return;
+      try {
+        const res = await LauncherBridge.invoke('get_servers_status');
+        if (!res) return;
+        const updatePill = (dotId, textId, srv) => {
+          const dot = document.getElementById(dotId);
+          const txt = document.getElementById(textId);
+          if (!dot || !txt || !srv) return;
+          if (srv.online) {
+            dot.className = 'w-1.5 h-1.5 rounded-full bg-emerald-400';
+            txt.textContent = `${srv.players}/${srv.maxPlayers}`;
+          } else {
+            dot.className = 'w-1.5 h-1.5 rounded-full bg-zinc-500';
+            txt.textContent = '0/0';
+          }
+        };
+        updatePill('main-dot', 'main-players', res.main);
+        updatePill('combat-dot', 'combat-players', res.combat);
+      } catch (_) {}
+    }
+
+    async function initTauriBackend() {
+      if (!LauncherBridge.isTauri()) return;
+      document.documentElement.style.overflow = 'hidden';
+      document.body.classList.add('tauri-app');
+
+      document.addEventListener('mousedown', (e) => {
+        if (e.button !== 0) return;
+        const modal = document.getElementById('settings-modal');
+        if (modal && !modal.classList.contains('hidden')) return;
+        if (e.target.closest('button, a, input, details, summary, .win-capsule, .server-pill, .glass-panel')) return;
+        if (e.target.closest('header[data-tauri-drag-region]') || e.target.closest('main') || e.target.closest('aside')) {
+          LauncherBridge.invoke('start_dragging');
+        }
+      });
+
+      try {
+        const cfg = await LauncherBridge.invoke('load_config');
+        if (cfg) {
+          if (cfg.lang && i18n[cfg.lang]) appState.lang = cfg.lang;
+          if (['system', 'light', 'dark'].includes(cfg.themeMode)) appState.themeMode = cfg.themeMode;
+          if (['ru', 'nl'].includes(cfg.mirror)) appState.mirror = cfg.mirror;
+          if (typeof cfg.gamePath === 'string' && cfg.gamePath.trim()) {
+            document.getElementById('game-path-input').value = cfg.gamePath;
+          }
+          if (typeof cfg.launchArgs === 'string' && cfg.launchArgs.trim()) {
+            document.getElementById('launch-args-input').value = cfg.launchArgs;
+          }
+          applyTheme(appState.themeMode);
+          selectMirror(appState.mirror);
+          applyLanguage();
+        }
+      } catch (_) {}
+
+      try {
+        const sys = await LauncherBridge.invoke('get_system_info');
+        if (sys) {
+          if (sys.detectedGameDir) {
+            i18n.ru.folderAuto = `Найдено автоматически: ${sys.detectedGameDir}`;
+            i18n.en.folderAuto = `Auto-detected: ${sys.detectedGameDir}`;
+            const autoEl = document.getElementById('folder-auto-hint');
+            if (autoEl) autoEl.textContent = t('folderAuto');
+          }
+          if (sys.ramGb) {
+            const recRu = sys.ramGb <= 5 ? '4 ГБ' : (sys.ramGb <= 10 ? '6–8 ГБ' : 'Макс FPS');
+            const recEn = sys.ramGb <= 5 ? '4 GB' : (sys.ramGb <= 10 ? '6–8 GB' : 'Max FPS');
+            i18n.ru.ramHint = `Обнаружено ~${sys.ramGb} ГБ ОЗУ — рекомендуем «${recRu}».`;
+            i18n.en.ramHint = `Detected ~${sys.ramGb} GB RAM — «${recEn}» preset recommended.`;
+            const ramEl = document.getElementById('ram-hint');
+            if (ramEl) ramEl.textContent = t('ramHint');
+          }
+        }
+      } catch (_) {}
+
+      refreshServersStatus();
+      setInterval(refreshServersStatus, 12000);
+      setTimeout(() => checkLauncherUpdate(false), 1200);
+
+      const initialGamePath = document.getElementById('game-path-input').value.trim();
+      if (initialGamePath) {
+        appState.statusMode = 'checking';
+        appState.statusStepKey = 'step0';
+        appState.statusPayload = null;
+        renderStatusText();
+        document.getElementById('status-percent').textContent = '0%';
+        document.getElementById('progress-bar').style.width = '0%';
+        updateStepsUI(0, false);
+        runVerification();
+      } else {
+        appState.statusMode = 'setup';
+        appState.statusPayload = null;
+        renderStatusText();
+        document.getElementById('status-percent').textContent = '0%';
+        document.getElementById('progress-bar').style.width = '0%';
+        updateStepsUI(0, false);
+      }
+    }
+
+    // =========================================================================
+    // 8. Стартовая анимация загрузки (интро + синтезированный звук)
+    // =========================================================================
+    function runIntroSplash() {
+      const splash = document.getElementById('intro-splash');
+      const titleEl = document.getElementById('intro-title');
+      const subEl = document.getElementById('intro-sub');
+      if (!splash || !titleEl) return;
+
+      titleEl.innerHTML = [...'VEIL RUST']
+        .map((c, i) => `<span style="--i:${i}">${c === ' ' ? '&nbsp;' : c}</span>`)
+        .join('');
+
+      if (subEl && appState.lang === 'en') {
+        subEl.textContent = 'Free Rust for low-end PCs!';
+      }
+
+      let audioCtx = null;
+      function getAudio() {
+        if (!audioCtx) {
+          try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch (_) {}
+        }
+        if (audioCtx && audioCtx.state === 'suspended') {
+          try { audioCtx.resume(); } catch (_) {}
+        }
+        return audioCtx && audioCtx.state === 'running' ? audioCtx : null;
+      }
+
+      function makeNoise(c, d) {
+        const b = c.createBuffer(1, Math.floor(c.sampleRate * d), c.sampleRate);
+        const a = b.getChannelData(0);
+        for (let i = 0; i < a.length; i++) a[i] = Math.random() * 2 - 1;
+        const s = c.createBufferSource();
+        s.buffer = b;
+        return s;
+      }
+
+      function playPad(c, t, f, d, v, a) {
+        const o = c.createOscillator(), g = c.createGain(), l = c.createBiquadFilter();
+        o.type = 'sine'; o.frequency.value = f;
+        l.type = 'lowpass'; l.frequency.value = 1400;
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.exponentialRampToValueAtTime(v, t + a);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+        o.connect(l).connect(g).connect(c.destination);
+        o.start(t); o.stop(t + d + 0.05);
+      }
+
+      function playAir(c, t, d, f0, f1, v) {
+        const n = makeNoise(c, d), f = c.createBiquadFilter(), g = c.createGain();
+        f.type = 'lowpass'; f.Q.value = 0.7;
+        f.frequency.setValueAtTime(f0, t);
+        f.frequency.exponentialRampToValueAtTime(f1, t + d);
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.exponentialRampToValueAtTime(v, t + d * 0.5);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+        n.connect(f).connect(g).connect(c.destination);
+        n.start(t); n.stop(t + d);
+      }
+
+      const introSfx = {
+        appear() { const c = getAudio(); if (!c) return; const t = c.currentTime; playAir(c, t, 0.9, 200, 1800, 0.12); playPad(c, t, 110, 1.4, 0.18, 0.5); },
+        glow()   { const c = getAudio(); if (!c) return; const t = c.currentTime; playPad(c, t, 110, 1.3, 0.28, 0.05); playPad(c, t, 220, 1.3, 0.12, 0.05); playPad(c, t, 330, 1.3, 0.08, 0.08); playPad(c, t, 880, 1.0, 0.04, 0.1); },
+        text()   { const c = getAudio(); if (!c) return; const t = c.currentTime; playAir(c, t, 0.8, 1800, 250, 0.14); playPad(c, t + 0.2, 165, 0.9, 0.1, 0.2); },
+        sub()    { const c = getAudio(); if (!c) return; const t = c.currentTime; playPad(c, t, 880, 1.0, 0.05, 0.01); playPad(c, t + 0.1, 1320, 1.0, 0.03, 0.01); }
+      };
+
+      const timers = [];
+      let dismissed = false;
+      const dismissSplash = () => {
+        if (dismissed) return;
+        dismissed = true;
+        timers.forEach(clearTimeout);
+        splash.classList.add('intro-out');
+        setTimeout(() => { splash.style.display = 'none'; }, 600);
+      };
+
+      getAudio();
+      timers.push(setTimeout(() => { splash.classList.add('intro-in'); introSfx.appear(); }, 100));
+      timers.push(setTimeout(() => { splash.classList.add('intro-glow'); introSfx.glow(); }, 1000));
+      timers.push(setTimeout(() => { splash.classList.add('intro-show'); introSfx.text(); }, 1500));
+      timers.push(setTimeout(() => { introSfx.sub(); }, 2800));
+      timers.push(setTimeout(dismissSplash, 3800));
+    }
+
+    // Стартовая инициализация
+    loadSavedConfig();
+    runIntroSplash();
+    applyTheme(appState.themeMode);
+    selectMirror(appState.mirror);
+    buildSlideshow(defaultWallpapers);
+    applyLanguage();
+    restartFactTimer();
+    initTauriBackend();
+  </script>
+</body>
+</html>
