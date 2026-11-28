@@ -694,17 +694,68 @@ async fn run_verify_impl(
         let mut missing = Vec::new();
         let mut last_emit = Instant::now();
         let mut window_bytes: u64 = 0;
+        let mut smoothed_speed: f64 = 0.0;
+        let mut buf = vec![0u8; 256 * 1024];
 
         for (idx, (rel_raw, expected_md5)) in entries.iter().enumerate() {
             if let Some(rel_path) = sanitize_rel_path(rel_raw) {
                 let full_path = base_dir_clone.join(&rel_path);
                 let matches = if full_path.is_file() {
-                    let file_len = fs::metadata(&full_path).map(|m| m.len()).unwrap_or(0);
-                    let ok = match compute_file_md5(&full_path) {
-                        Ok(actual) => actual.eq_ignore_ascii_case(expected_md5),
+                    let ok = match fs::File::open(&full_path) {
+                        Ok(mut f) => {
+                            let mut hasher = Md5::new();
+                            let mut read_ok = true;
+                            loop {
+                                match f.read(&mut buf) {
+                                    Ok(0) => break,
+                                    Ok(n) => {
+                                        hasher.update(&buf[..n]);
+                                        window_bytes += n as u64;
+                                        let elapsed = last_emit.elapsed();
+                                        if elapsed >= Duration::from_millis(140) {
+                                            let secs = elapsed.as_secs_f64().max(0.001);
+                                            let inst = (window_bytes as f64 / (1024.0 * 1024.0)) / secs;
+                                            smoothed_speed = if smoothed_speed <= 0.01 {
+                                                inst
+                                            } else {
+                                                smoothed_speed * 0.6 + inst * 0.4
+                                            };
+                                            window_bytes = 0;
+                                            let pct = 12 + (((idx + 1) * 38) / total_files.max(1)) as u8;
+                                            let _ = app_clone.emit(
+                                                "verify-progress",
+                                                VerifyProgress {
+                                                    step: 3,
+                                                    percent: pct.min(50),
+                                                    current_files: idx + 1,
+                                                    total_files,
+                                                    downloaded_files: 0,
+                                                    total_to_download: missing.len(),
+                                                    current_file: rel_raw.clone(),
+                                                    mirror_used: mirror_name_clone.clone(),
+                                                    speed_mbps: smoothed_speed,
+                                                    finished: false,
+                                                    error: None,
+                                                },
+                                            );
+                                            last_emit = Instant::now();
+                                        }
+                                    }
+                                    Err(_) => {
+                                        read_ok = false;
+                                        break;
+                                    }
+                                }
+                            }
+                            if read_ok {
+                                let actual = format!("{:x}", hasher.finalize());
+                                actual.eq_ignore_ascii_case(expected_md5)
+                            } else {
+                                false
+                            }
+                        }
                         Err(_) => false,
                     };
-                    window_bytes += file_len;
                     ok
                 } else {
                     false
@@ -718,7 +769,14 @@ async fn run_verify_impl(
             let elapsed = last_emit.elapsed();
             if elapsed >= Duration::from_millis(140) || idx + 1 == total_files {
                 let secs = elapsed.as_secs_f64().max(0.001);
-                let speed_mbps = (window_bytes as f64 / (1024.0 * 1024.0)) / secs;
+                let inst = (window_bytes as f64 / (1024.0 * 1024.0)) / secs;
+                if window_bytes > 0 {
+                    smoothed_speed = if smoothed_speed <= 0.01 {
+                        inst
+                    } else {
+                        smoothed_speed * 0.6 + inst * 0.4
+                    };
+                }
                 window_bytes = 0;
                 let pct = 12 + (((idx + 1) * 38) / total_files.max(1)) as u8;
                 let _ = app_clone.emit(
@@ -732,7 +790,7 @@ async fn run_verify_impl(
                         total_to_download: missing.len(),
                         current_file: rel_raw.clone(),
                         mirror_used: mirror_name_clone.clone(),
-                        speed_mbps,
+                        speed_mbps: smoothed_speed,
                         finished: false,
                         error: None,
                     },
@@ -764,6 +822,7 @@ async fn run_verify_impl(
 
         let mut dl_last_emit = Instant::now();
         let mut dl_window_bytes: u64 = 0;
+        let mut dl_smoothed_speed: f64 = 0.0;
 
         for (dl_idx, (rel_raw, full_path, expected_md5)) in to_download.iter().enumerate() {
             if let Some(parent) = full_path.parent() {
@@ -798,7 +857,14 @@ async fn run_verify_impl(
                     let elapsed = dl_last_emit.elapsed();
                     if elapsed >= Duration::from_millis(160) {
                         let secs = elapsed.as_secs_f64().max(0.001);
-                        let speed_mbps = (dl_window_bytes as f64 / (1024.0 * 1024.0)) / secs;
+                        let inst = (dl_window_bytes as f64 / (1024.0 * 1024.0)) / secs;
+                        if dl_window_bytes > 0 {
+                            dl_smoothed_speed = if dl_smoothed_speed <= 0.01 {
+                                inst
+                            } else {
+                                dl_smoothed_speed * 0.55 + inst * 0.45
+                            };
+                        }
                         dl_window_bytes = 0;
                         dl_last_emit = Instant::now();
 
@@ -818,7 +884,7 @@ async fn run_verify_impl(
                             total_to_download,
                             current_file: rel_raw.clone(),
                             mirror_used: active_mirror_name.clone(),
-                            speed_mbps,
+                            speed_mbps: dl_smoothed_speed,
                             finished: false,
                             error: None,
                         });

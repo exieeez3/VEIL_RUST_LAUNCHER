@@ -361,6 +361,71 @@
       transform: scale(0.985);
     }
 
+    /* Активная вкладка в левом сайдбаре и нативные стеклянные плитки */
+    .sidebar-icon-btn.nav-active {
+      background-color: var(--ctrl-active);
+      color: var(--text-primary);
+    }
+
+    .glass-tile {
+      background-color: rgba(255, 255, 255, 0.045);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      transition: background-color 0.15s ease, border-color 0.15s ease;
+    }
+    .glass-tile:hover {
+      background-color: rgba(255, 255, 255, 0.085);
+      border-color: rgba(255, 255, 255, 0.11);
+    }
+    .glass-tile.tile-active {
+      background-color: rgba(52, 211, 153, 0.10);
+      border-color: rgba(52, 211, 153, 0.42);
+    }
+
+    body.light-theme .glass-tile {
+      background-color: rgba(15, 23, 42, 0.04);
+      border-color: rgba(15, 23, 42, 0.08);
+    }
+    body.light-theme .glass-tile:hover {
+      background-color: rgba(15, 23, 42, 0.075);
+      border-color: rgba(15, 23, 42, 0.14);
+    }
+    body.light-theme .glass-tile.tile-active {
+      background-color: rgba(16, 185, 129, 0.10);
+      border-color: rgba(16, 185, 129, 0.45);
+    }
+
+    .glass-chip {
+      border-radius: 7px;
+      color: var(--text-muted);
+      transition: background-color 0.15s ease, color 0.15s ease;
+    }
+    .glass-chip:hover {
+      color: var(--text-primary);
+      background-color: var(--ctrl-bg-hover);
+    }
+    .glass-chip.chip-active {
+      background-color: var(--play-bg);
+      color: var(--play-text);
+    }
+
+    .veil-scroll::-webkit-scrollbar {
+      width: 5px;
+      height: 5px;
+    }
+    .veil-scroll::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .veil-scroll::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.14);
+      border-radius: 999px;
+    }
+    .veil-scroll::-webkit-scrollbar-thumb:hover {
+      background: rgba(255, 255, 255, 0.26);
+    }
+    body.light-theme .veil-scroll::-webkit-scrollbar-thumb {
+      background: rgba(15, 23, 42, 0.16);
+    }
+
     /* Информационные плашки серверов */
     .server-pill {
       height: 44px;
@@ -862,14 +927,14 @@
     <aside class="launcher-sidebar relative z-10 w-full sm:w-[68px] shrink-0 px-4 py-3 sm:px-0 sm:py-6 flex sm:flex-col items-center justify-between">
       
       <!-- Кнопка на главную (PNG-логотип VEIL RUST) -->
-      <button onclick="goHome()" class="sidebar-icon-btn w-10 h-10 rounded-xl flex items-center justify-center cursor-pointer" data-i18n-title="homeTitle" title="На главную">
+      <button id="nav-home" onclick="goHome()" class="sidebar-icon-btn nav-active w-10 h-10 rounded-xl flex items-center justify-center cursor-pointer" data-i18n-title="homeTitle" title="На главную">
         <img src="./assets/logo.png" alt="VEIL RUST" class="veil-logo-img w-7 h-7 object-contain pointer-events-none" />
       </button>
 
       <!-- Центр: Инструменты (Калькулятор рейдов, Вайпблок), Магазин и соцсети -->
       <div class="flex sm:flex-col items-center gap-1.5">
         <!-- Калькулятор рейдов -->
-        <button onclick="openRaidCalc()" class="sidebar-icon-btn w-10 h-10 rounded-xl flex items-center justify-center cursor-pointer" data-i18n-title="raidCalcTitle" title="Калькулятор рейдов">
+        <button id="nav-raid" onclick="openRaidCalc()" class="sidebar-icon-btn w-10 h-10 rounded-xl flex items-center justify-center cursor-pointer" data-i18n-title="raidCalcTitle" title="Калькулятор рейдов">
           <svg class="w-[18px] h-[18px]" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
             <circle cx="11" cy="13" r="7"/>
             <path d="M14.35 4.65 16.3 2.7a2.41 2.41 0 0 1 3.4 0l1.6 1.6a2.4 2.4 0 0 1 0 3.4l-1.95 1.95"/>
@@ -878,7 +943,7 @@
         </button>
 
         <!-- Вайпблок -->
-        <button onclick="openWipeblock()" class="sidebar-icon-btn relative w-10 h-10 rounded-xl flex items-center justify-center cursor-pointer" data-i18n-title="wipeblockTitle" title="Вайпблок">
+        <button id="nav-wipeblock" onclick="openWipeblock()" class="sidebar-icon-btn relative w-10 h-10 rounded-xl flex items-center justify-center cursor-pointer" data-i18n-title="wipeblockTitle" title="Вайпблок">
           <svg class="w-[18px] h-[18px]" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
             <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
             <path d="M12 8v4l2.5 1.5"/>
@@ -962,6 +1027,8 @@
         </div>
       </header>
 
+      <!-- ==================== ВКЛАДКА: ГЛАВНАЯ ==================== -->
+      <div id="view-home" class="flex-1 flex flex-col justify-between min-h-0">
       <!-- Hero-секция: VEIL RUST + ряд кнопок -->
       <section class="my-auto py-4">
         <div class="flex items-center gap-2.5 mb-2">
@@ -1091,6 +1158,108 @@
           </button>
         </section>
 
+      </div>
+      </div>
+
+      <!-- ==================== ВКЛАДКА: КАЛЬКУЛЯТОР РЕЙДОВ (нативное стекло) ==================== -->
+      <div id="view-raid-calc" class="hidden flex-1 flex flex-col gap-3 min-h-0 pt-3">
+        <!-- Заголовок и фильтры -->
+        <div class="flex items-end justify-between gap-3 flex-wrap shrink-0">
+          <div>
+            <span class="devblog-badge inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-semibold tracking-wider uppercase mb-1.5">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+              <span>RAID CALCULATOR</span>
+            </span>
+            <h2 id="rc-title" class="text-2xl sm:text-[28px] font-extrabold tracking-[-0.02em] leading-none text-white drop-shadow">Калькулятор рейдов</h2>
+          </div>
+
+          <div class="flex items-center gap-2 flex-wrap">
+            <div id="rc-cats" class="win-capsule gap-0.5"></div>
+            <button type="button" onclick="rcResetAll()" id="rc-reset-btn" class="btn-glass !h-[34px] px-3.5 text-xs font-medium cursor-pointer">
+              Сбросить
+            </button>
+          </div>
+        </div>
+
+        <!-- 2 стеклянные панели -->
+        <div class="flex-1 flex flex-col md:flex-row gap-3 min-h-0">
+          <!-- Левая: сетка целей -->
+          <section class="glass-panel flex-1 p-3.5 flex flex-col min-w-0 min-h-0">
+            <div id="rc-targets-grid" class="veil-scroll flex-1 overflow-y-auto pr-1 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2 content-start"></div>
+          </section>
+
+          <!-- Правая: сводка -->
+          <section class="glass-panel w-full md:w-[310px] shrink-0 p-4 flex flex-col gap-3 overflow-y-auto veil-scroll">
+            <div>
+              <div id="rc-method-lbl" class="text-[10.5px] font-semibold uppercase tracking-wider t-muted mb-2">Способ рейда</div>
+              <div id="rc-methods" class="grid grid-cols-2 gap-1.5"></div>
+            </div>
+
+            <div class="h-[1px] bg-current opacity-10"></div>
+
+            <div class="space-y-2">
+              <div class="flex items-center justify-between">
+                <span id="rc-need-lbl" class="text-[10.5px] font-semibold uppercase tracking-wider t-muted">Взрывчатка</span>
+                <span id="rc-selected-count" class="text-[11px] font-semibold t-primary tabular-nums">0 шт.</span>
+              </div>
+              <div id="rc-explosives-list" class="space-y-1.5 text-xs"></div>
+            </div>
+
+            <div class="h-[1px] bg-current opacity-10"></div>
+
+            <div class="space-y-2">
+              <div id="rc-res-lbl" class="text-[10.5px] font-semibold uppercase tracking-wider t-muted">Ресурсы на крафт</div>
+              <div id="rc-resources-grid" class="grid grid-cols-2 gap-1.5 text-xs"></div>
+            </div>
+
+            <div class="h-[1px] bg-current opacity-10"></div>
+
+            <div class="space-y-1.5">
+              <div id="rc-cmp-lbl" class="text-[10.5px] font-semibold uppercase tracking-wider t-muted">Сравнение по сере</div>
+              <div id="rc-compare-list" class="space-y-1 text-xs"></div>
+            </div>
+          </section>
+        </div>
+      </div>
+
+      <!-- ==================== ВКЛАДКА: ВАЙПБЛОК (нативное стекло) ==================== -->
+      <div id="view-wipeblock" class="hidden flex-1 flex flex-col gap-3 min-h-0 pt-3">
+        <!-- Заголовок и фильтры -->
+        <div class="flex items-end justify-between gap-3 flex-wrap shrink-0">
+          <div>
+            <span id="wb-status-badge" class="devblog-badge inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-semibold tracking-wider uppercase mb-1.5">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+              <span>ВСЕ ПРЕДМЕТЫ ДОСТУПНЫ</span>
+            </span>
+            <h2 id="wb-title" class="text-2xl sm:text-[28px] font-extrabold tracking-[-0.02em] leading-none text-white drop-shadow">Вайпблок</h2>
+          </div>
+
+          <div class="flex items-center gap-2 flex-wrap">
+            <div id="wb-filters" class="win-capsule gap-0.5"></div>
+            <button type="button" onclick="openExternal('https://veilrust.gamestores.app/page/wipeblock', 'VEIL RUST Wipeblock')" class="btn-glass !h-[34px] px-3.5 text-xs font-medium cursor-pointer">
+              На сайте ↗
+            </button>
+          </div>
+        </div>
+
+        <!-- Стеклянная полоса живых таймеров -->
+        <section class="glass-panel px-5 py-3 flex items-center justify-between gap-4 flex-wrap shrink-0">
+          <div class="flex items-center gap-6 flex-wrap">
+            <div>
+              <div id="wb-next-lbl" class="text-[10px] uppercase tracking-wider t-muted font-semibold">До следующего вайпа</div>
+              <div id="wb-next-timer" class="text-sm font-bold tabular-nums t-primary mt-0.5">-- д : -- ч : -- мин : -- сек</div>
+            </div>
+            <div class="w-[1px] h-7 bg-current opacity-10 hidden sm:block"></div>
+            <div>
+              <div id="wb-elapsed-lbl" class="text-[10px] uppercase tracking-wider t-muted font-semibold">Прошло после вайпа</div>
+              <div id="wb-elapsed-timer" class="text-sm font-semibold tabular-nums t-secondary mt-0.5">-- д : -- ч : -- мин : -- сек</div>
+            </div>
+          </div>
+          <div id="wb-schedule-lbl" class="text-[11px] t-muted font-medium">Вайп: Пятница 15:00 МСК · 8 этапов (1–26 ч)</div>
+        </section>
+
+        <!-- Стеклянный список этапов -->
+        <div id="wb-stages-container" class="veil-scroll flex-1 overflow-y-auto pr-1 space-y-2.5 min-h-0"></div>
       </div>
     </main>
   </div>
@@ -1404,117 +1573,6 @@
     </div>
   </div>
 
-  <!-- ==================== МОДАЛЬНОЕ ОКНО: КАЛЬКУЛЯТОР РЕЙДОВ ==================== -->
-  <div id="raid-calc-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm" onclick="if(event.target===this) closeRaidCalc()">
-    <div class="settings-modal w-full max-w-[960px] h-[595px] max-h-[92vh] rounded-2xl border shadow-2xl flex flex-col overflow-hidden">
-      <!-- Шапка -->
-      <div class="settings-divider px-6 py-4 border-b flex items-center justify-between gap-4 shrink-0">
-        <div>
-          <h2 id="rc-title" class="text-lg font-bold t-primary leading-tight">Калькулятор рейдов</h2>
-          <p id="rc-sub" class="text-xs t-muted mt-0.5">Выберите цели рейда и способ — расчёт взрывчатки и ресурсов в реальном времени</p>
-        </div>
-        <div class="flex items-center gap-2">
-          <button type="button" onclick="openExternal('https://rustexplore.com/ru/tools/raid-calculator', 'RustExplore Raid Calculator')" class="settings-btn-sec h-8 px-3 rounded-lg text-[11px] font-medium cursor-pointer">
-            RustExplore ↗
-          </button>
-          <button type="button" onclick="closeRaidCalc()" class="w-8 h-8 rounded-lg flex items-center justify-center t-muted hover:t-primary hover:bg-white/10 cursor-pointer transition-colors" title="Esc">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" d="M6 6l12 12M18 6L6 18"/></svg>
-          </button>
-        </div>
-      </div>
-
-      <!-- Контент: 2 колонки -->
-      <div class="flex-1 flex flex-col md:flex-row min-h-0">
-        <!-- Левая колонка: категории и карточки целей -->
-        <div class="flex-1 flex flex-col min-w-0 min-h-0 p-4 gap-3">
-          <div class="flex items-center justify-between gap-2 flex-wrap">
-            <div id="rc-cats" class="settings-seg p-1 rounded-xl flex items-center gap-1"></div>
-            <button type="button" onclick="rcResetAll()" id="rc-reset-btn" class="settings-btn-sec h-8 px-3 rounded-lg text-[11px] font-semibold cursor-pointer">
-              Сбросить
-            </button>
-          </div>
-          <div id="rc-targets-grid" class="flex-1 overflow-y-auto pr-1 grid grid-cols-2 sm:grid-cols-3 gap-2.5 content-start"></div>
-        </div>
-
-        <!-- Правая колонка: способ рейда, взрывчатка и ресурсы -->
-        <div class="settings-divider w-full md:w-[340px] shrink-0 border-t md:border-t-0 md:border-l p-4 flex flex-col gap-3 overflow-y-auto">
-          <div>
-            <div id="rc-method-lbl" class="text-[11px] font-semibold uppercase tracking-wider t-subtle mb-2">Способ рейда</div>
-            <div id="rc-methods" class="grid grid-cols-2 gap-1.5"></div>
-          </div>
-
-          <div class="settings-card rounded-xl border p-3.5 space-y-2.5">
-            <div class="flex items-center justify-between">
-              <span id="rc-need-lbl" class="text-[11px] font-semibold uppercase tracking-wider t-subtle">Потребуется взрывчатки</span>
-              <span id="rc-selected-count" class="text-[11px] font-bold t-primary">0 целей</span>
-            </div>
-            <div id="rc-explosives-list" class="space-y-1.5 text-xs"></div>
-          </div>
-
-          <div class="settings-card rounded-xl border p-3.5 space-y-2.5">
-            <div id="rc-res-lbl" class="text-[11px] font-semibold uppercase tracking-wider t-subtle">Ресурсы на крафт</div>
-            <div id="rc-resources-grid" class="grid grid-cols-2 gap-2 text-xs"></div>
-          </div>
-
-          <div class="settings-card rounded-xl border p-3.5 space-y-2">
-            <div id="rc-cmp-lbl" class="text-[11px] font-semibold uppercase tracking-wider t-subtle">Сравнение по сере</div>
-            <div id="rc-compare-list" class="space-y-1.5 text-xs"></div>
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- ==================== МОДАЛЬНОЕ ОКНО: ВАЙПБЛОК В РЕАЛЬНОМ ВРЕМЕНИ ==================== -->
-  <div id="wipeblock-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm" onclick="if(event.target===this) closeWipeblock()">
-    <div class="settings-modal w-full max-w-[960px] h-[595px] max-h-[92vh] rounded-2xl border shadow-2xl flex flex-col overflow-hidden">
-      <!-- Шапка -->
-      <div class="settings-divider px-6 py-4 border-b flex items-center justify-between gap-4 shrink-0 flex-wrap">
-        <div class="flex items-center gap-3 min-w-0">
-          <div>
-            <div class="flex items-center gap-2.5">
-              <h2 id="wb-title" class="text-lg font-bold t-primary leading-tight">Вайпблок VEIL RUST</h2>
-              <span id="wb-status-badge" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/15 text-emerald-400">
-                <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
-                <span>Все предметы доступны</span>
-              </span>
-            </div>
-            <p id="wb-sub" class="text-xs t-muted mt-0.5">Еженедельный вайп каждую пятницу в 15:00 МСК · 8 этапов разблокировки (1–26 ч)</p>
-          </div>
-        </div>
-
-        <div class="flex items-center gap-2">
-          <button type="button" onclick="openExternal('https://veilrust.gamestores.app/page/wipeblock', 'VEIL RUST Wipeblock')" class="settings-btn-sec h-8 px-3 rounded-lg text-[11px] font-medium cursor-pointer">
-            На сайте ↗
-          </button>
-          <button type="button" onclick="closeWipeblock()" class="w-8 h-8 rounded-lg flex items-center justify-center t-muted hover:t-primary hover:bg-white/10 cursor-pointer transition-colors" title="Esc">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" d="M6 6l12 12M18 6L6 18"/></svg>
-          </button>
-        </div>
-      </div>
-
-      <!-- Панель таймеров и фильтров -->
-      <div class="settings-divider px-6 py-3 border-b flex items-center justify-between gap-4 flex-wrap shrink-0">
-        <div class="flex items-center gap-5 flex-wrap">
-          <div>
-            <div id="wb-next-lbl" class="text-[10px] uppercase tracking-wider t-subtle font-semibold">До следующего вайпа</div>
-            <div id="wb-next-timer" class="text-sm font-bold font-mono t-primary mt-0.5">-- д : -- ч : -- мин : -- сек</div>
-          </div>
-          <div class="w-[1px] h-7 bg-current opacity-10 hidden sm:block"></div>
-          <div>
-            <div id="wb-elapsed-lbl" class="text-[10px] uppercase tracking-wider t-subtle font-semibold">Прошло после вайпа</div>
-            <div id="wb-elapsed-timer" class="text-sm font-semibold font-mono t-secondary mt-0.5">-- д : -- ч : -- мин</div>
-          </div>
-        </div>
-
-        <div id="wb-filters" class="settings-seg p-1 rounded-xl flex items-center gap-1"></div>
-      </div>
-
-      <!-- Список 8 этапов -->
-      <div id="wb-stages-container" class="flex-1 overflow-y-auto p-5 space-y-4"></div>
-    </div>
-  </div>
-
   <!-- Всплывающее уведомление -->
   <div id="toast" class="fixed bottom-5 right-5 z-50 pointer-events-none opacity-0 transition-opacity duration-200">
     <div id="toast-text" class="toast-box px-4 py-2.5 rounded-xl backdrop-blur-md text-xs font-medium shadow-xl">
@@ -1774,10 +1832,21 @@
 
       if (speedEl) {
         const p = appState.statusPayload;
-        if (appState.statusMode === 'checking' && p && typeof p.speedMbps === 'number' && p.speedMbps >= 0.05 && !p.finished) {
-          const unit = appState.lang === 'ru' ? 'МБ/с' : 'MB/s';
-          speedEl.textContent = `${p.speedMbps.toFixed(1)} ${unit}`;
-          speedEl.classList.remove('hidden');
+        if (appState.statusMode === 'checking' && p && !p.finished && (p.step === 1 || p.step === 3)) {
+          const spd = typeof p.speedMbps === 'number' ? p.speedMbps : 0;
+          if (spd >= 0.1) {
+            const unit = appState.lang === 'ru' ? 'МБ/с' : 'MB/s';
+            speedEl.textContent = `${spd.toFixed(1)} ${unit}`;
+            speedEl.classList.remove('hidden');
+          } else if (spd > 0.0005) {
+            const unit = appState.lang === 'ru' ? 'КБ/с' : 'KB/s';
+            speedEl.textContent = `${Math.max(1, Math.round(spd * 1024))} ${unit}`;
+            speedEl.classList.remove('hidden');
+          } else {
+            const unit = appState.lang === 'ru' ? 'МБ/с' : 'MB/s';
+            speedEl.textContent = `0.0 ${unit}`;
+            speedEl.classList.remove('hidden');
+          }
         } else {
           speedEl.classList.add('hidden');
         }
@@ -1930,14 +1999,42 @@
       }
     }
 
+    function switchMainView(view) {
+      const views = {
+        home: document.getElementById('view-home'),
+        raid: document.getElementById('view-raid-calc'),
+        wipeblock: document.getElementById('view-wipeblock'),
+      };
+      const navs = {
+        home: document.getElementById('nav-home'),
+        raid: document.getElementById('nav-raid'),
+        wipeblock: document.getElementById('nav-wipeblock'),
+      };
+      for (const [k, el] of Object.entries(views)) {
+        if (el) el.classList.toggle('hidden', k !== view);
+      }
+      for (const [k, el] of Object.entries(navs)) {
+        if (el) el.classList.toggle('nav-active', k === view);
+      }
+      if (view === 'raid') {
+        clearInterval(wbTimer); wbTimer = null;
+        renderRaidCalc();
+      } else if (view === 'wipeblock') {
+        renderWipeblock();
+        clearInterval(wbTimer);
+        wbTimer = setInterval(renderWipeblock, 1000);
+      } else {
+        clearInterval(wbTimer); wbTimer = null;
+      }
+    }
+
     function goHome() {
       registerLogoClick();
       const modal = document.getElementById('settings-modal');
       if (modal && !modal.classList.contains('hidden')) {
         cancelSettings();
       }
-      closeRaidCalc();
-      closeWipeblock();
+      switchMainView('home');
     }
 
     // =========================================================================
@@ -2742,22 +2839,22 @@
     };
 
     const RC_TARGETS = [
-      { id: 'wall_wood',    cat: 'walls',   hp: 250,  ru: 'Деревянная стена',     en: 'Wood Wall',          emoji: '🪵', rocket: 2,  c4: 1, satchel: 3,  explo: 49,  molotov: 2 },
-      { id: 'wall_stone',   cat: 'walls',   hp: 500,  ru: 'Каменная стена',       en: 'Stone Wall',         emoji: '🧱', rocket: 4,  c4: 2, satchel: 10, explo: 185 },
-      { id: 'wall_metal',   cat: 'walls',   hp: 1000, ru: 'Железная стена',       en: 'Sheet Metal Wall',   emoji: '🔩', rocket: 8,  c4: 4, satchel: 23, explo: 400 },
-      { id: 'wall_hqm',     cat: 'walls',   hp: 2000, ru: 'МВК стена',            en: 'Armored Wall',       emoji: '🛡️', rocket: 15, c4: 8, satchel: 46, explo: 799 },
-      { id: 'wall_ext_st',  cat: 'walls',   hp: 500,  ru: 'Высокая каменная',     en: 'High External Stone',emoji: '🏰', rocket: 4,  c4: 2, satchel: 10, explo: 185 },
-      { id: 'door_wood',    cat: 'doors',   hp: 200,  ru: 'Деревянная дверь',     en: 'Wooden Door',        emoji: '🚪', rocket: 1,  c4: 1, satchel: 2,  explo: 19,  molotov: 1 },
-      { id: 'door_metal',   cat: 'doors',   hp: 250,  ru: 'Железная дверь',       en: 'Sheet Metal Door',   emoji: '🚪', rocket: 2,  c4: 1, satchel: 4,  explo: 63 },
-      { id: 'door_garage',  cat: 'doors',   hp: 600,  ru: 'Гаражная дверь',       en: 'Garage Door',        emoji: '🏗️', rocket: 3,  c4: 2, satchel: 9,  explo: 150 },
-      { id: 'door_hqm',     cat: 'doors',   hp: 1000, ru: 'МВК дверь',            en: 'Armored Door',       emoji: '🔐', rocket: 5,  c4: 3, satchel: 15, explo: 250 },
-      { id: 'hatch_sq',     cat: 'doors',   hp: 250,  ru: 'Люк с лестницей',      en: 'Ladder Hatch',       emoji: '🪜', rocket: 2,  c4: 1, satchel: 4,  explo: 63 },
-      { id: 'hatch_tri',    cat: 'doors',   hp: 250,  ru: 'Треугольный люк',      en: 'Triangle Hatch',     emoji: '📐', rocket: 2,  c4: 1, satchel: 4,  explo: 63 },
-      { id: 'win_glass',    cat: 'defense', hp: 500,  ru: 'Укреплённое стекло',   en: 'Strengthened Glass', emoji: '🪟', rocket: 3,  c4: 2, satchel: 9,  explo: 140 },
-      { id: 'win_bars',     cat: 'defense', hp: 500,  ru: 'Металл. решётка',      en: 'Metal Window Bars',  emoji: '▦',  rocket: 4,  c4: 2, satchel: 10, explo: 185 },
-      { id: 'shop_front',   cat: 'defense', hp: 750,  ru: 'Магазинная витрина',   en: 'Metal Shop Front',   emoji: '🏪', rocket: 6,  c4: 3, satchel: 18, explo: 300 },
-      { id: 'auto_turret',  cat: 'defense', hp: 1000, ru: 'Автотурель',           en: 'Auto Turret',        emoji: '🎯', rocket: 4,  c4: 1, satchel: 2,  explo: 112, hv: 3 },
-      { id: 'tool_cup',     cat: 'defense', hp: 100,  ru: 'Шкаф (TC)',            en: 'Tool Cupboard',      emoji: '🗄️', rocket: 1,  c4: 1, satchel: 1,  explo: 10,  molotov: 1 },
+      { id: 'wall_wood',    cat: 'walls',   hp: 250,  tagRu: 'Стена',   tagEn: 'Wall',    ru: 'Деревянная стена',   en: 'Wood Wall',           rocket: 2,  c4: 1, satchel: 3,  explo: 49,  molotov: 2 },
+      { id: 'wall_stone',   cat: 'walls',   hp: 500,  tagRu: 'Стена',   tagEn: 'Wall',    ru: 'Каменная стена',     en: 'Stone Wall',          rocket: 4,  c4: 2, satchel: 10, explo: 185 },
+      { id: 'wall_metal',   cat: 'walls',   hp: 1000, tagRu: 'Стена',   tagEn: 'Wall',    ru: 'Железная стена',     en: 'Sheet Metal Wall',    rocket: 8,  c4: 4, satchel: 23, explo: 400 },
+      { id: 'wall_hqm',     cat: 'walls',   hp: 2000, tagRu: 'Стена',   tagEn: 'Wall',    ru: 'МВК стена',          en: 'Armored Wall',        rocket: 15, c4: 8, satchel: 46, explo: 799 },
+      { id: 'wall_ext_st',  cat: 'walls',   hp: 500,  tagRu: 'Забор',   tagEn: 'Ext',     ru: 'Высокая каменная',   en: 'High External Stone', rocket: 4,  c4: 2, satchel: 10, explo: 185 },
+      { id: 'door_wood',    cat: 'doors',   hp: 200,  tagRu: 'Дверь',   tagEn: 'Door',    ru: 'Деревянная дверь',   en: 'Wooden Door',         rocket: 1,  c4: 1, satchel: 2,  explo: 19,  molotov: 1 },
+      { id: 'door_metal',   cat: 'doors',   hp: 250,  tagRu: 'Дверь',   tagEn: 'Door',    ru: 'Железная дверь',     en: 'Sheet Metal Door',    rocket: 2,  c4: 1, satchel: 4,  explo: 63 },
+      { id: 'door_garage',  cat: 'doors',   hp: 600,  tagRu: 'Дверь',   tagEn: 'Door',    ru: 'Гаражная дверь',     en: 'Garage Door',         rocket: 3,  c4: 2, satchel: 9,  explo: 150 },
+      { id: 'door_hqm',     cat: 'doors',   hp: 1000, tagRu: 'Дверь',   tagEn: 'Door',    ru: 'МВК дверь',          en: 'Armored Door',        rocket: 5,  c4: 3, satchel: 15, explo: 250 },
+      { id: 'hatch_sq',     cat: 'doors',   hp: 250,  tagRu: 'Люк',     tagEn: 'Hatch',   ru: 'Люк с лестницей',    en: 'Ladder Hatch',        rocket: 2,  c4: 1, satchel: 4,  explo: 63 },
+      { id: 'hatch_tri',    cat: 'doors',   hp: 250,  tagRu: 'Люк',     tagEn: 'Hatch',   ru: 'Треугольный люк',    en: 'Triangle Hatch',      rocket: 2,  c4: 1, satchel: 4,  explo: 63 },
+      { id: 'win_glass',    cat: 'defense', hp: 500,  tagRu: 'Окно',    tagEn: 'Window',  ru: 'Укреплённое стекло', en: 'Strengthened Glass',  rocket: 3,  c4: 2, satchel: 9,  explo: 140 },
+      { id: 'win_bars',     cat: 'defense', hp: 500,  tagRu: 'Окно',    tagEn: 'Window',  ru: 'Металл. решётка',    en: 'Metal Window Bars',   rocket: 4,  c4: 2, satchel: 10, explo: 185 },
+      { id: 'shop_front',   cat: 'defense', hp: 750,  tagRu: 'Окно',    tagEn: 'Window',  ru: 'Магазинная витрина', en: 'Metal Shop Front',    rocket: 6,  c4: 3, satchel: 18, explo: 300 },
+      { id: 'auto_turret',  cat: 'defense', hp: 1000, tagRu: 'Оборона', tagEn: 'Defense', ru: 'Автотурель',         en: 'Auto Turret',         rocket: 4,  c4: 1, satchel: 2,  explo: 112, hv: 3 },
+      { id: 'tool_cup',     cat: 'defense', hp: 100,  tagRu: 'База',    tagEn: 'Base',    ru: 'Шкаф (TC)',          en: 'Tool Cupboard',       rocket: 1,  c4: 1, satchel: 1,  explo: 10,  molotov: 1 },
     ];
 
     const rcState = { cat: 'all', method: 'optimal', counts: {} };
@@ -2777,14 +2874,13 @@
     }
 
     function openRaidCalc() {
-      closeWipeblock();
-      document.getElementById('raid-calc-modal').classList.remove('hidden');
-      renderRaidCalc();
+      const modal = document.getElementById('settings-modal');
+      if (modal && !modal.classList.contains('hidden')) cancelSettings();
+      switchMainView('raid');
     }
 
     function closeRaidCalc() {
-      const el = document.getElementById('raid-calc-modal');
-      if (el) el.classList.add('hidden');
+      switchMainView('home');
     }
 
     function rcSetCat(c) { rcState.cat = c; renderRaidCalc(); }
@@ -2799,12 +2895,9 @@
     function renderRaidCalc() {
       const ru = appState.lang === 'ru';
       document.getElementById('rc-title').textContent = ru ? 'Калькулятор рейдов' : 'Raid Calculator';
-      document.getElementById('rc-sub').textContent = ru
-        ? 'Выберите цели рейда и способ — точный расчёт взрывчатки и ресурсов'
-        : 'Pick raid targets and explosive method for instant sulfur & resource totals';
       document.getElementById('rc-reset-btn').textContent = ru ? 'Сбросить' : 'Clear';
       document.getElementById('rc-method-lbl').textContent = ru ? 'Способ рейда' : 'Explosive method';
-      document.getElementById('rc-need-lbl').textContent = ru ? 'Потребуется взрывчатки' : 'Explosives required';
+      document.getElementById('rc-need-lbl').textContent = ru ? 'Взрывчатка' : 'Explosives';
       document.getElementById('rc-res-lbl').textContent = ru ? 'Ресурсы на крафт' : 'Crafting resources';
       document.getElementById('rc-cmp-lbl').textContent = ru ? 'Сравнение по сере' : 'Sulfur comparison';
 
@@ -2815,18 +2908,21 @@
         ['defense', ru ? 'Оборона' : 'Defense'],
       ];
       document.getElementById('rc-cats').innerHTML = cats.map(([k, lbl]) =>
-        `<button type="button" onclick="rcSetCat('${k}')" class="px-3 py-1 rounded-lg text-xs font-semibold cursor-pointer transition-colors ${rcState.cat===k ? 'settings-seg-active t-primary' : 't-muted hover:t-primary'}">${lbl}</button>`
+        `<button type="button" onclick="rcSetCat('${k}')" class="glass-chip px-3 h-[28px] text-xs font-semibold cursor-pointer ${rcState.cat===k ? 'chip-active' : ''}">${lbl}</button>`
       ).join('');
 
       const methods = [
-        ['optimal', ru ? '⚡ Оптимально' : '⚡ Cheapest'],
-        ['rocket',  ru ? '🚀 Ракеты' : '🚀 Rockets'],
-        ['c4',      '💣 C4'],
-        ['satchel', ru ? '🎒 Сачели' : '🎒 Satchels'],
-        ['explo',   ru ? '🔫 Разр. 5.56' : '🔫 Explo 5.56'],
+        ['optimal', ru ? 'Оптимально (мин. серы)' : 'Cheapest (min sulfur)', null],
+        ['rocket',  ru ? 'Ракеты' : 'Rockets', RC_ICONS.rocket],
+        ['c4',      'C4', RC_ICONS.c4],
+        ['satchel', ru ? 'Сачели' : 'Satchels', RC_ICONS.satchel],
+        ['explo',   ru ? 'Разр. 5.56' : 'Explo 5.56', RC_ICONS.explo],
       ];
-      document.getElementById('rc-methods').innerHTML = methods.map(([k, lbl]) =>
-        `<button type="button" onclick="rcSetMethod('${k}')" class="px-2.5 py-2 rounded-lg text-xs font-semibold cursor-pointer text-left transition-colors ${rcState.method===k ? 'settings-btn-primary' : 'settings-btn-sec'} ${k==='optimal' ? 'col-span-2' : ''}">${lbl}</button>`
+      document.getElementById('rc-methods').innerHTML = methods.map(([k, lbl, icon]) =>
+        `<button type="button" onclick="rcSetMethod('${k}')" class="glass-chip px-2.5 h-8 text-xs font-semibold cursor-pointer flex items-center gap-1.5 ${rcState.method===k ? 'chip-active' : 'glass-tile'} ${k==='optimal' ? 'col-span-2 justify-center' : ''}">
+          ${icon ? `<img src="${icon}" class="w-4 h-4 object-contain shrink-0" alt="" />` : ''}
+          <span class="truncate">${lbl}</span>
+        </button>`
       ).join('');
 
       const filtered = rcState.cat === 'all' ? RC_TARGETS : RC_TARGETS.filter(x => x.cat === rcState.cat);
@@ -2835,26 +2931,24 @@
         const mKey = rcState.method === 'optimal' ? rcBestMethodFor(item) : rcState.method;
         const unitQty = item[mKey] || item.rocket;
         const unitSulfur = (unitQty * RC_COSTS[mKey].sulfur).toLocaleString('ru-RU');
-        const activeRing = cnt > 0 ? 'ring-1 ring-emerald-400/70' : '';
         return `
-          <div class="settings-card rounded-xl border p-3 flex flex-col justify-between gap-2 transition-all ${activeRing}">
+          <div class="glass-tile rounded-xl p-3 flex flex-col justify-between gap-2.5 ${cnt > 0 ? 'tile-active' : ''}">
             <div class="cursor-pointer" onclick="rcAdd('${item.id}', 1)">
               <div class="flex items-center justify-between gap-1">
-                <span class="text-base leading-none">${item.emoji}</span>
-                <span class="text-[10px] font-mono t-subtle">${item.hp} HP</span>
+                <span class="text-[10px] font-semibold uppercase tracking-wider t-muted">${ru ? item.tagRu : item.tagEn}</span>
+                <span class="text-[10px] tabular-nums t-subtle">${item.hp} HP</span>
               </div>
-              <div class="text-xs font-semibold t-primary mt-1.5 leading-snug">${ru ? item.ru : item.en}</div>
-              <div class="text-[10px] t-muted mt-0.5">${unitSulfur} ${ru ? 'серы' : 'sulfur'}</div>
+              <div class="text-xs font-semibold t-primary mt-1 leading-snug">${ru ? item.ru : item.en}</div>
+              <div class="text-[10.5px] t-muted mt-0.5 tabular-nums">${unitSulfur} ${ru ? 'серы' : 'sulfur'}</div>
             </div>
-            <div class="flex items-center justify-between gap-1 pt-1">
-              <button type="button" onclick="rcAdd('${item.id}', -1)" class="settings-btn-sec w-7 h-7 rounded-lg text-xs font-bold cursor-pointer ${cnt===0 ? 'opacity-40' : ''}">−</button>
-              <span class="text-xs font-bold font-mono ${cnt>0 ? 'text-emerald-400' : 't-muted'}">${cnt}</span>
-              <button type="button" onclick="rcAdd('${item.id}', 1)" class="settings-btn-sec w-7 h-7 rounded-lg text-xs font-bold cursor-pointer">+</button>
+            <div class="flex items-center justify-between gap-1 pt-0.5">
+              <button type="button" onclick="rcAdd('${item.id}', -1)" class="win-cap-btn !w-7 !h-7 glass-tile text-xs font-bold ${cnt===0 ? 'opacity-35' : ''}">−</button>
+              <span class="text-xs font-bold tabular-nums ${cnt>0 ? 'text-emerald-400' : 't-muted'}">${cnt}</span>
+              <button type="button" onclick="rcAdd('${item.id}', 1)" class="win-cap-btn !w-7 !h-7 glass-tile text-xs font-bold">+</button>
             </div>
           </div>`;
       }).join('');
 
-      // Подсчёт взрывчатки и ресурсов
       const expTotals = { rocket: 0, c4: 0, satchel: 0, explo: 0, molotov: 0, hv: 0 };
       const cmpSulfur = { rocket: 0, c4: 0, satchel: 0, explo: 0 };
       let totalTargets = 0;
@@ -2903,9 +2997,9 @@
                 <img src="${RC_ICONS[k]}" class="w-5 h-5 object-contain shrink-0" alt="" />
                 <span class="t-secondary truncate">${expNames[k]}</span>
               </div>
-              <span class="font-bold font-mono t-primary">${q.toLocaleString('ru-RU')}</span>
+              <span class="font-bold tabular-nums t-primary">${q.toLocaleString('ru-RU')}</span>
             </div>`).join('')
-        : `<div class="t-muted text-[11px]">${ru ? 'Нажмите + на стенах или дверях слева' : 'Click + on walls or doors on the left'}</div>`;
+        : `<div class="t-muted text-[11px]">${ru ? 'Выберите стены или двери слева' : 'Select walls or doors on the left'}</div>`;
 
       const fmt = n => n.toLocaleString('ru-RU');
       const resRows = [
@@ -2917,9 +3011,9 @@
         [ru ? 'Трубы / Микр.' : 'Pipes / Tech', `${res.pipes} / ${res.tech}`, 't-primary'],
       ];
       document.getElementById('rc-resources-grid').innerHTML = resRows.map(([lbl, val, cls]) => `
-        <div class="settings-input rounded-lg px-2.5 py-2">
-          <div class="text-[10px] t-subtle">${lbl}</div>
-          <div class="font-bold font-mono text-xs mt-0.5 ${cls}">${val}</div>
+        <div class="glass-tile rounded-lg px-2.5 py-2">
+          <div class="text-[10px] t-muted">${lbl}</div>
+          <div class="font-bold tabular-nums text-xs mt-0.5 ${cls}">${val}</div>
         </div>`).join('');
 
       const minCmp = Math.min(...Object.values(cmpSulfur));
@@ -2935,7 +3029,7 @@
         return `
           <div class="flex items-center justify-between">
             <span class="${isBest ? 'text-emerald-400 font-semibold' : 't-muted'}">${lbl}</span>
-            <span class="font-mono ${isBest ? 'text-emerald-400 font-bold' : 't-secondary'}">${fmt(val)} ${ru ? 'серы' : 'S'}</span>
+            <span class="tabular-nums ${isBest ? 'text-emerald-400 font-bold' : 't-secondary'}">${fmt(val)} ${ru ? 'серы' : 'S'}</span>
           </div>`;
       }).join('');
     }
@@ -3082,18 +3176,13 @@
     }
 
     function openWipeblock() {
-      closeRaidCalc();
-      document.getElementById('wipeblock-modal').classList.remove('hidden');
-      renderWipeblock();
-      clearInterval(wbTimer);
-      wbTimer = setInterval(renderWipeblock, 1000);
+      const modal = document.getElementById('settings-modal');
+      if (modal && !modal.classList.contains('hidden')) cancelSettings();
+      switchMainView('wipeblock');
     }
 
     function closeWipeblock() {
-      const el = document.getElementById('wipeblock-modal');
-      if (el) el.classList.add('hidden');
-      clearInterval(wbTimer);
-      wbTimer = null;
+      switchMainView('home');
     }
 
     function wbSetFilter(f) { wbFilter = f; renderWipeblock(); }
@@ -3104,10 +3193,10 @@
       const maxBlockMs = WB_STAGES[WB_STAGES.length - 1].unlockMs;
       const isActive = elapsedMs < maxBlockMs;
 
-      document.getElementById('wb-title').textContent = ru ? 'Вайпблок VEIL RUST' : 'VEIL RUST Wipeblock';
-      document.getElementById('wb-sub').textContent = ru
-        ? 'Еженедельный вайп каждую пятницу в 15:00 МСК · 8 этапов разблокировки (1–26 ч)'
-        : 'Weekly wipe every Friday at 15:00 MSK · 8 unlock stages (1–26h)';
+      document.getElementById('wb-title').textContent = ru ? 'Вайпблок' : 'Wipeblock';
+      document.getElementById('wb-schedule-lbl').textContent = ru
+        ? 'Вайп: Пятница 15:00 МСК · 8 этапов (1–26 ч)'
+        : 'Wipe: Friday 15:00 MSK · 8 stages (1–26h)';
       document.getElementById('wb-next-lbl').textContent = ru ? 'До следующего вайпа' : 'Next wipe in';
       document.getElementById('wb-elapsed-lbl').textContent = ru ? 'Прошло после вайпа' : 'Time since wipe';
       document.getElementById('wb-next-timer').textContent = fmtDurationDHMS(toNextMs, ru);
@@ -3116,11 +3205,9 @@
       const badge = document.getElementById('wb-status-badge');
       if (isActive) {
         const lockedStages = WB_STAGES.filter(st => elapsedMs < st.unlockMs).length;
-        badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-500/15 text-amber-400';
-        badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse"></span><span>${ru ? `Вайпблок активен · осталось этапов: ${lockedStages}` : `Wipeblock active · ${lockedStages} stages left`}</span>`;
+        badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse"></span><span>${ru ? `АКТИВЕН · ОСТАЛОСЬ ЭТАПОВ: ${lockedStages}` : `ACTIVE · ${lockedStages} STAGES LEFT`}</span>`;
       } else {
-        badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/15 text-emerald-400';
-        badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span><span>${ru ? 'Все предметы доступны' : 'All items unlocked'}</span>`;
+        badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span><span>${ru ? 'ВСЕ ПРЕДМЕТЫ ДОСТУПНЫ' : 'ALL ITEMS UNLOCKED'}</span>`;
       }
 
       const filters = [
@@ -3129,7 +3216,7 @@
         ['unlocked', ru ? 'Доступно' : 'Unlocked'],
       ];
       document.getElementById('wb-filters').innerHTML = filters.map(([k, lbl]) =>
-        `<button type="button" onclick="wbSetFilter('${k}')" class="px-3 py-1 rounded-lg text-xs font-semibold cursor-pointer transition-colors ${wbFilter===k ? 'settings-seg-active t-primary' : 't-muted hover:t-primary'}">${lbl}</button>`
+        `<button type="button" onclick="wbSetFilter('${k}')" class="glass-chip px-3 h-[28px] text-xs font-semibold cursor-pointer ${wbFilter===k ? 'chip-active' : ''}">${lbl}</button>`
       ).join('');
 
       const stagesHtml = WB_STAGES.map(st => {
@@ -3140,38 +3227,37 @@
         const pct = unlocked ? 100 : Math.min(100, Math.round((elapsedMs / st.unlockMs) * 100));
         const statusHtml = unlocked
           ? `<span class="text-xs font-semibold text-emerald-400">${ru ? 'Доступно' : 'Available'}</span>`
-          : `<span class="text-xs font-bold font-mono text-amber-400">${ru ? 'Через' : 'In'} ${fmtDurationHMS(remMs)}</span>`;
+          : `<span class="text-xs font-bold tabular-nums text-amber-400">${ru ? 'Через' : 'In'} ${fmtDurationHMS(remMs)}</span>`;
 
         const cards = st.items.map(([, nameRu, nameEn, imgId]) => `
-          <div class="settings-input rounded-xl p-2.5 flex flex-col items-center text-center gap-1.5 transition-opacity ${unlocked ? '' : 'opacity-70'}">
-            <img src="https://cdn.gamestores.app/img/games/rust/${imgId}.png" class="w-11 h-11 object-contain ${unlocked ? '' : 'grayscale-[45%]'}" loading="lazy" alt="${nameRu}" />
+          <div class="glass-tile rounded-xl p-2.5 flex flex-col items-center text-center gap-1.5 ${unlocked ? '' : 'opacity-70'}">
+            <img src="https://cdn.gamestores.app/img/games/rust/${imgId}.png" class="w-10 h-10 object-contain ${unlocked ? '' : 'grayscale-[50%]'}" loading="lazy" alt="${nameRu}" />
             <div class="text-[11px] font-medium t-primary leading-tight line-clamp-2">${ru ? nameRu : nameEn}</div>
-            <div class="text-[10px] font-semibold ${unlocked ? 'text-emerald-400' : 'text-amber-400 font-mono'}">${unlocked ? (ru ? 'Доступно' : 'Unlocked') : fmtDurationHMS(remMs)}</div>
+            <div class="text-[10px] font-semibold tabular-nums ${unlocked ? 'text-emerald-400' : 'text-amber-400'}">${unlocked ? (ru ? 'Доступно' : 'Unlocked') : fmtDurationHMS(remMs)}</div>
           </div>`).join('');
 
         return `
-          <div class="settings-card rounded-xl border p-4 space-y-3">
+          <section class="glass-panel p-4 space-y-2.5">
             <div class="flex items-center justify-between gap-2">
-              <div class="text-xs font-bold uppercase tracking-wider t-primary">${ru ? st.labelRu : st.labelEn}</div>
+              <div class="text-[11px] font-bold uppercase tracking-[0.06em] t-primary">${ru ? st.labelRu : st.labelEn}</div>
               ${statusHtml}
             </div>
-            <div class="w-full h-1 rounded-full bg-white/10 overflow-hidden">
+            <div class="progress-track w-full h-[3px] rounded-full overflow-hidden">
               <div class="h-full rounded-full ${unlocked ? 'bg-emerald-400' : 'bg-amber-400'} transition-all" style="width:${pct}%"></div>
             </div>
             <div class="grid grid-cols-3 sm:grid-cols-5 md:grid-cols-6 gap-2">${cards}</div>
-          </div>`;
+          </section>`;
       }).filter(Boolean).join('');
 
       document.getElementById('wb-stages-container').innerHTML = stagesHtml || `
-        <div class="settings-card rounded-xl border p-8 text-center text-sm t-muted">
-          ${ru ? 'Нет предметов по выбранному фильтру — сейчас все 48 предметов разблокированы!' : 'No items match this filter — all 48 items are currently unlocked!'}
-        </div>`;
+        <section class="glass-panel p-8 text-center text-sm t-muted">
+          ${ru ? 'Нет предметов по выбранному фильтру — сейчас все 48 предметов разблокированы.' : 'No items match this filter — all 48 items are currently unlocked.'}
+        </section>`;
     }
 
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') {
-        closeRaidCalc();
-        closeWipeblock();
+        switchMainView('home');
       }
     });
 
