@@ -96,6 +96,195 @@ struct LauncherUpdateProgress {
     percent: u8,
 }
 
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct RustTweaks {
+    fov: u32,
+    fps_limit: u32,
+    draw_distance: u32,
+    gc_buffer: u32,
+    no_gibs: bool,
+    no_shadows: bool,
+    no_post_fx: bool,
+    no_headbob: bool,
+    low_water: bool,
+    no_vsync: bool,
+    show_perf: bool,
+    bind_autorun: bool,
+    bind_combatlog: bool,
+    bind_gc: bool,
+    bind_hoverloot: bool,
+    has_backup: bool,
+    config_exists: bool,
+}
+
+impl Default for RustTweaks {
+    fn default() -> Self {
+        Self {
+            fov: 90,
+            fps_limit: 240,
+            draw_distance: 1500,
+            gc_buffer: 1024,
+            no_gibs: false,
+            no_shadows: false,
+            no_post_fx: true,
+            no_headbob: true,
+            low_water: false,
+            no_vsync: true,
+            show_perf: true,
+            bind_autorun: false,
+            bind_combatlog: false,
+            bind_gc: false,
+            bind_hoverloot: true,
+            has_backup: false,
+            config_exists: false,
+        }
+    }
+}
+
+fn parse_client_cfg(content: &str) -> HashMap<String, String> {
+    let mut map = HashMap::new();
+    for raw_line in content.lines() {
+        let line = raw_line.trim();
+        if line.is_empty() || line.starts_with("//") || line.starts_with('#') {
+            continue;
+        }
+        let mut parts = line.splitn(2, char::is_whitespace);
+        if let (Some(k), Some(v_raw)) = (parts.next(), parts.next()) {
+            let key = k.trim().to_ascii_lowercase();
+            let val = v_raw.trim().trim_matches('"').to_string();
+            if !key.is_empty() {
+                map.insert(key, val);
+            }
+        }
+    }
+    map
+}
+
+fn parse_cfg_f32(map: &HashMap<String, String>, key: &str) -> Option<f32> {
+    map.get(&key.to_ascii_lowercase())
+        .and_then(|v| v.trim().parse::<f32>().ok())
+}
+
+fn is_cfg_false(map: &HashMap<String, String>, key: &str) -> bool {
+    match map.get(&key.to_ascii_lowercase()) {
+        Some(v) => {
+            let low = v.trim().to_ascii_lowercase();
+            low == "false" || low == "0"
+        }
+        None => false,
+    }
+}
+
+fn has_key_bind(content: &str, key_name: &str, command_substr: &str) -> bool {
+    let target_key = key_name.to_ascii_lowercase();
+    let target_cmd = command_substr.to_ascii_lowercase();
+    for raw_line in content.lines() {
+        let line = raw_line.trim();
+        if !line.to_ascii_lowercase().starts_with("bind ") {
+            continue;
+        }
+        let rest = line[5..].trim_start();
+        let mut parts = rest.splitn(2, char::is_whitespace);
+        if let (Some(k), Some(cmd)) = (parts.next(), parts.next()) {
+            let k_clean = k.trim().trim_matches('"').to_ascii_lowercase();
+            let cmd_clean = cmd.trim().trim_matches('"').to_ascii_lowercase();
+            if k_clean == target_key && cmd_clean.contains(&target_cmd) {
+                return true;
+            }
+        }
+    }
+    false
+}
+
+fn upsert_cfg_lines(existing: &str, updates: &[(&str, String)]) -> String {
+    let mut seen = vec![false; updates.len()];
+    let mut out_lines: Vec<String> = Vec::new();
+
+    for raw_line in existing.lines() {
+        let line = raw_line.trim();
+        if !line.is_empty() && !line.starts_with("//") && !line.starts_with('#') {
+            if let Some(first_tok) = line.split_whitespace().next() {
+                if let Some((idx, (k, val))) = updates
+                    .iter()
+                    .enumerate()
+                    .find(|(_, (k, _))| k.eq_ignore_ascii_case(first_tok))
+                {
+                    if !seen[idx] {
+                        out_lines.push(format!("{} \"{}\"", k, val));
+                        seen[idx] = true;
+                    }
+                    continue;
+                }
+            }
+        }
+        out_lines.push(raw_line.trim_end_matches('\r').to_string());
+    }
+
+    for (idx, (k, val)) in updates.iter().enumerate() {
+        if !seen[idx] {
+            out_lines.push(format!("{} \"{}\"", k, val));
+        }
+    }
+
+    let mut result = out_lines.join("\r\n");
+    if !result.is_empty() {
+        result.push_str("\r\n");
+    }
+    result
+}
+
+fn upsert_key_binds(existing: &str, binds: &[(&str, &str, bool)]) -> String {
+    let mut seen = vec![false; binds.len()];
+    let mut out_lines: Vec<String> = Vec::new();
+
+    for raw_line in existing.lines() {
+        let trimmed = raw_line.trim();
+        let mut handled = false;
+
+        if trimmed.to_ascii_lowercase().starts_with("bind ") {
+            let rest = trimmed[5..].trim_start();
+            let mut parts = rest.splitn(2, char::is_whitespace);
+            if let (Some(k), Some(cmd)) = (parts.next(), parts.next()) {
+                let k_clean = k.trim().trim_matches('"');
+                let cmd_clean = cmd.trim().trim_matches('"');
+                if let Some((idx, (bk, bcmd, enabled))) = binds
+                    .iter()
+                    .enumerate()
+                    .find(|(_, (bk, _, _))| bk.eq_ignore_ascii_case(k_clean))
+                {
+                    if *enabled {
+                        if !seen[idx] {
+                            out_lines.push(format!("bind {} {}", bk, bcmd));
+                            seen[idx] = true;
+                        }
+                        handled = true;
+                    } else if cmd_clean.eq_ignore_ascii_case(bcmd) {
+                        // Only remove when the existing bind matches our tweaker bind
+                        handled = true;
+                    }
+                }
+            }
+        }
+
+        if !handled {
+            out_lines.push(raw_line.trim_end_matches('\r').to_string());
+        }
+    }
+
+    for (idx, (bk, bcmd, enabled)) in binds.iter().enumerate() {
+        if *enabled && !seen[idx] {
+            out_lines.push(format!("bind {} {}", bk, bcmd));
+        }
+    }
+
+    let mut result = out_lines.join("\r\n");
+    if !result.is_empty() {
+        result.push_str("\r\n");
+    }
+    result
+}
+
 fn parse_semver(v: &str) -> (u64, u64, u64) {
     let clean = v.trim().trim_start_matches(['v', 'V']);
     let mut parts = clean.split('.').map(|s| {
@@ -1159,6 +1348,223 @@ async fn install_launcher_update(
     Ok(())
 }
 
+#[tauri::command]
+fn read_rust_tweaks(game_path: String) -> Result<RustTweaks, String> {
+    let trimmed = game_path.trim();
+    if trimmed.is_empty() {
+        return Ok(RustTweaks::default());
+    }
+
+    let base = resolve_game_dir(Path::new(trimmed));
+    let cfg_dir = base.join("cfg");
+    let client_cfg = cfg_dir.join("client.cfg");
+    let keys_cfg = cfg_dir.join("keys.cfg");
+    let backup_cfg = cfg_dir.join("client.cfg.veil_bak");
+
+    let mut tweaks = RustTweaks::default();
+    tweaks.config_exists = client_cfg.is_file();
+    tweaks.has_backup = backup_cfg.is_file();
+
+    if let Ok(content) = fs::read_to_string(&client_cfg) {
+        let map = parse_client_cfg(&content);
+        if let Some(v) = parse_cfg_f32(&map, "graphics.fov") {
+            tweaks.fov = (v.round() as u32).clamp(70, 90);
+        }
+        if let Some(v) = parse_cfg_f32(&map, "fps.limit") {
+            tweaks.fps_limit = v.max(0.0).round() as u32;
+        }
+        if let Some(v) = parse_cfg_f32(&map, "graphics.drawdistance") {
+            tweaks.draw_distance = (v.round() as u32).clamp(500, 2500);
+        }
+        if let Some(v) = parse_cfg_f32(&map, "gc.buffer") {
+            tweaks.gc_buffer = (v.round() as u32).clamp(256, 4096);
+        }
+        if let Some(v) = parse_cfg_f32(&map, "effects.maxgibs") {
+            tweaks.no_gibs = v <= 0.0;
+        }
+        if let (Some(sq), Some(sc)) = (
+            parse_cfg_f32(&map, "graphics.shadowquality"),
+            parse_cfg_f32(&map, "graphics.shadowcascades"),
+        ) {
+            tweaks.no_shadows = sq <= 0.0 && sc <= 1.0;
+        }
+        tweaks.no_post_fx = is_cfg_false(&map, "effects.bloom")
+            && is_cfg_false(&map, "effects.motionblur")
+            && is_cfg_false(&map, "effects.ao");
+        tweaks.no_headbob =
+            is_cfg_false(&map, "client.headbob") && is_cfg_false(&map, "client.hurtpunch");
+        if let (Some(wq), Some(wr)) = (
+            parse_cfg_f32(&map, "water.quality"),
+            parse_cfg_f32(&map, "water.reflections"),
+        ) {
+            tweaks.low_water = wq <= 0.0 && wr <= 0.0;
+        }
+        if let Some(v) = parse_cfg_f32(&map, "graphics.vsync") {
+            tweaks.no_vsync = v <= 0.0;
+        }
+        if let Some(v) = parse_cfg_f32(&map, "global.perf") {
+            tweaks.show_perf = v >= 2.0;
+        }
+    }
+
+    if let Ok(keys_content) = fs::read_to_string(&keys_cfg) {
+        tweaks.bind_autorun = has_key_bind(&keys_content, "k", "forward;sprint");
+        tweaks.bind_combatlog = has_key_bind(&keys_content, "f2", "combatlog");
+        tweaks.bind_gc = has_key_bind(&keys_content, "f4", "gc.collect");
+        tweaks.bind_hoverloot = has_key_bind(&keys_content, "h", "+hoverloot");
+    }
+
+    Ok(tweaks)
+}
+
+#[tauri::command]
+fn apply_rust_tweaks(game_path: String, tweaks: RustTweaks) -> Result<String, String> {
+    let trimmed = game_path.trim();
+    if trimmed.is_empty() {
+        return Err("Укажите папку с игрой в настройках".to_string());
+    }
+
+    let base = resolve_game_dir(Path::new(trimmed));
+    let cfg_dir = base.join("cfg");
+    fs::create_dir_all(&cfg_dir).map_err(|e| format!("Ошибка доступа к cfg: {}", e))?;
+
+    let client_cfg = cfg_dir.join("client.cfg");
+    let keys_cfg = cfg_dir.join("keys.cfg");
+    let client_bak = cfg_dir.join("client.cfg.veil_bak");
+    let keys_bak = cfg_dir.join("keys.cfg.veil_bak");
+
+    if client_cfg.is_file() && !client_bak.is_file() {
+        let _ = fs::copy(&client_cfg, &client_bak);
+    }
+    if keys_cfg.is_file() && !keys_bak.is_file() {
+        let _ = fs::copy(&keys_cfg, &keys_bak);
+    }
+
+    let existing_client = fs::read_to_string(&client_cfg).unwrap_or_default();
+    let updates: Vec<(&str, String)> = vec![
+        ("graphics.fov", tweaks.fov.clamp(70, 90).to_string()),
+        ("fps.limit", tweaks.fps_limit.to_string()),
+        (
+            "graphics.drawdistance",
+            tweaks.draw_distance.clamp(500, 2500).to_string(),
+        ),
+        ("gc.buffer", tweaks.gc_buffer.clamp(256, 4096).to_string()),
+        (
+            "effects.maxgibs",
+            if tweaks.no_gibs { "0" } else { "1000" }.to_string(),
+        ),
+        (
+            "graphics.shadowquality",
+            if tweaks.no_shadows { "0" } else { "1" }.to_string(),
+        ),
+        (
+            "graphics.shadowcascades",
+            if tweaks.no_shadows { "0" } else { "2" }.to_string(),
+        ),
+        (
+            "graphics.shadowdistance",
+            if tweaks.no_shadows { "50" } else { "200" }.to_string(),
+        ),
+        (
+            "graphics.grassshadows",
+            if tweaks.no_shadows { "False" } else { "True" }.to_string(),
+        ),
+        (
+            "graphics.contactshadows",
+            if tweaks.no_shadows { "False" } else { "True" }.to_string(),
+        ),
+        (
+            "effects.bloom",
+            if tweaks.no_post_fx { "False" } else { "True" }.to_string(),
+        ),
+        ("effects.motionblur", "False".to_string()),
+        (
+            "effects.vignet",
+            if tweaks.no_post_fx { "False" } else { "True" }.to_string(),
+        ),
+        (
+            "effects.ao",
+            if tweaks.no_post_fx { "False" } else { "True" }.to_string(),
+        ),
+        (
+            "effects.lensdirt",
+            if tweaks.no_post_fx { "False" } else { "True" }.to_string(),
+        ),
+        (
+            "effects.shafts",
+            if tweaks.no_post_fx { "False" } else { "True" }.to_string(),
+        ),
+        (
+            "effects.sharpen",
+            if tweaks.no_post_fx { "False" } else { "True" }.to_string(),
+        ),
+        (
+            "client.headbob",
+            if tweaks.no_headbob { "False" } else { "True" }.to_string(),
+        ),
+        (
+            "client.hurtpunch",
+            if tweaks.no_headbob { "False" } else { "True" }.to_string(),
+        ),
+        (
+            "water.quality",
+            if tweaks.low_water { "0" } else { "1" }.to_string(),
+        ),
+        (
+            "water.reflections",
+            if tweaks.low_water { "0" } else { "1" }.to_string(),
+        ),
+        (
+            "graphics.vsync",
+            if tweaks.no_vsync { "0" } else { "1" }.to_string(),
+        ),
+        (
+            "global.perf",
+            if tweaks.show_perf { "2" } else { "0" }.to_string(),
+        ),
+    ];
+
+    let updated_client = upsert_cfg_lines(&existing_client, &updates);
+    fs::write(&client_cfg, updated_client)
+        .map_err(|e| format!("Ошибка записи client.cfg: {}", e))?;
+
+    let existing_keys = fs::read_to_string(&keys_cfg).unwrap_or_default();
+    let binds = [
+        ("k", "forward;sprint", tweaks.bind_autorun),
+        ("f2", "consoletoggle;combatlog", tweaks.bind_combatlog),
+        ("f4", "gc.collect", tweaks.bind_gc),
+        ("h", "+hoverloot", tweaks.bind_hoverloot),
+    ];
+    let updated_keys = upsert_key_binds(&existing_keys, &binds);
+    fs::write(&keys_cfg, updated_keys).map_err(|e| format!("Ошибка записи keys.cfg: {}", e))?;
+
+    Ok("Конфиг Rust успешно обновлён".to_string())
+}
+
+#[tauri::command]
+fn restore_rust_tweaks_backup(game_path: String) -> Result<String, String> {
+    let trimmed = game_path.trim();
+    if trimmed.is_empty() {
+        return Err("Укажите папку с игрой в настройках".to_string());
+    }
+
+    let cfg_dir = resolve_game_dir(Path::new(trimmed)).join("cfg");
+    let client_bak = cfg_dir.join("client.cfg.veil_bak");
+    if !client_bak.is_file() {
+        return Err("Резервная копия не найдена".to_string());
+    }
+
+    fs::copy(&client_bak, cfg_dir.join("client.cfg"))
+        .map_err(|e| format!("Ошибка восстановления client.cfg: {}", e))?;
+
+    let keys_bak = cfg_dir.join("keys.cfg.veil_bak");
+    if keys_bak.is_file() {
+        let _ = fs::copy(&keys_bak, cfg_dir.join("keys.cfg"));
+    }
+
+    Ok("Конфиг восстановлен из бэкапа".to_string())
+}
+
 fn main() {
     tauri::Builder::default()
         .invoke_handler(tauri::generate_handler![
@@ -1178,6 +1584,9 @@ fn main() {
             verify_and_update,
             check_launcher_update,
             install_launcher_update,
+            read_rust_tweaks,
+            apply_rust_tweaks,
+            restore_rust_tweaks_backup,
         ])
         .run(tauri::generate_context!())
         .expect("error while running VEIL RUST launcher");
