@@ -540,6 +540,69 @@ async fn get_servers_status() -> ServersStatusResponse {
 }
 
 #[tauri::command]
+async fn check_steam_running() -> bool {
+    tokio::task::spawn_blocking(|| {
+        #[cfg(target_os = "windows")]
+        {
+            const CREATE_NO_WINDOW: u32 = 0x08000000;
+            if let Ok(out) = Command::new("tasklist")
+                .args(["/FI", "IMAGENAME eq steam.exe", "/FO", "CSV", "/NH"])
+                .creation_flags(CREATE_NO_WINDOW)
+                .output()
+            {
+                let stdout = String::from_utf8_lossy(&out.stdout).to_ascii_lowercase();
+                return stdout.contains("steam.exe");
+            }
+        }
+        false
+    })
+    .await
+    .unwrap_or(false)
+}
+
+#[tauri::command]
+async fn launch_steam() -> Result<(), String> {
+    #[cfg(target_os = "windows")]
+    {
+        const CREATE_NO_WINDOW: u32 = 0x08000000;
+        let mut candidates: Vec<PathBuf> = Vec::new();
+        if let Ok(out) = Command::new("reg")
+            .args(["query", r"HKCU\Software\Valve\Steam", "/v", "SteamExe"])
+            .creation_flags(CREATE_NO_WINDOW)
+            .output()
+        {
+            let txt = String::from_utf8_lossy(&out.stdout);
+            for line in txt.lines() {
+                if let Some(idx) = line.find("REG_SZ") {
+                    let raw = line[idx + 6..].trim().replace('/', "\\");
+                    if !raw.is_empty() {
+                        candidates.push(PathBuf::from(raw));
+                    }
+                }
+            }
+        }
+        candidates.push(PathBuf::from(r"C:\Program Files (x86)\Steam\steam.exe"));
+        candidates.push(PathBuf::from(r"C:\Program Files\Steam\steam.exe"));
+        candidates.push(PathBuf::from(r"D:\Steam\steam.exe"));
+
+        for p in candidates {
+            if p.is_file() {
+                if Command::new(&p).spawn().is_ok() {
+                    return Ok(());
+                }
+            }
+        }
+
+        Command::new("cmd")
+            .args(["/C", "start", "", "steam://open/main"])
+            .creation_flags(CREATE_NO_WINDOW)
+            .spawn()
+            .map_err(|_| "Не удалось запустить Steam".to_string())?;
+    }
+    Ok(())
+}
+
+#[tauri::command]
 async fn launch_game(
     app: tauri::AppHandle,
     game_path: String,
@@ -1109,6 +1172,8 @@ fn main() {
             load_config,
             save_config,
             get_servers_status,
+            check_steam_running,
+            launch_steam,
             launch_game,
             verify_and_update,
             check_launcher_update,
