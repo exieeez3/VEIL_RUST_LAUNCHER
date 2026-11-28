@@ -54,6 +54,8 @@
       --progress-fill: #ffffff;
       --toast-bg: rgba(20, 22, 28, 0.96);
       --toast-border: rgba(255, 255, 255, 0.1);
+      --tw-fill: #ffffff;
+      --tw-track: rgba(255, 255, 255, 0.18);
     }
 
     body.light-theme {
@@ -101,6 +103,8 @@
       --progress-fill: #0f172a;
       --toast-bg: rgba(255, 255, 255, 0.96);
       --toast-border: rgba(15, 23, 42, 0.1);
+      --tw-fill: #0f172a;
+      --tw-track: rgba(15, 23, 42, 0.16);
     }
 
     * {
@@ -235,6 +239,12 @@
 
     /* Сайдбар */
     .launcher-sidebar {
+      width: 69px;
+      padding: 24px 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
       background-color: var(--sidebar-bg);
       border-right: 1px solid var(--sidebar-border);
       backdrop-filter: blur(10px);
@@ -243,32 +253,26 @@
     }
 
     .sidebar-nav-group {
+      width: 100%;
       display: flex;
+      flex-direction: column;
       align-items: center;
       justify-content: center;
       gap: 6px;
     }
 
-    @media (min-width: 641px) {
+    @media (max-width: 640px) {
       .launcher-sidebar {
-        width: 68px;
-        padding: 24px 0;
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        justify-content: space-between;
+        width: 100%;
+        padding: 12px 16px;
+        flex-direction: row;
+        border-right: none;
+        border-bottom: 1px solid var(--sidebar-border);
       }
 
       .sidebar-nav-group {
-        width: 100%;
-        flex-direction: column;
-      }
-    }
-
-    @media (max-width: 640px) {
-      .launcher-sidebar {
-        border-right: none;
-        border-bottom: 1px solid var(--sidebar-border);
+        width: auto;
+        flex-direction: row;
       }
     }
 
@@ -515,11 +519,13 @@
 
     /* Иконки сайдбара — без рамок и лишних капсул */
     .sidebar-icon-btn {
+      width: 40px;
+      height: 40px;
       display: inline-flex;
       align-items: center;
       justify-content: center;
       padding: 0;
-      margin: 0;
+      margin: 0 auto;
       line-height: 0;
       flex-shrink: 0;
       color: var(--text-secondary);
@@ -802,8 +808,14 @@
       width: 100%;
       height: 6px;
       border-radius: 9999px;
-      background: var(--seg-bg);
-      border: 1px solid var(--card-border);
+      background: linear-gradient(
+        to right,
+        var(--tw-fill) 0%,
+        var(--tw-fill) var(--val-pct, 50%),
+        var(--tw-track) var(--val-pct, 50%),
+        var(--tw-track) 100%
+      );
+      border: none;
       outline: none;
       cursor: pointer;
     }
@@ -811,13 +823,30 @@
     .tw-range::-webkit-slider-thumb {
       -webkit-appearance: none;
       appearance: none;
-      width: 15px;
-      height: 15px;
+      width: 16px;
+      height: 16px;
       border-radius: 9999px;
-      background: var(--play-bg);
+      background: var(--tw-fill);
       border: 2px solid var(--card-bg);
-      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+      box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.22), 0 2px 6px rgba(0, 0, 0, 0.45);
+      transition: transform 0.14s ease, box-shadow 0.14s ease;
       cursor: pointer;
+    }
+
+    .tw-range:hover::-webkit-slider-thumb,
+    .tw-range:active::-webkit-slider-thumb {
+      transform: scale(1.14);
+      box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.22), 0 3px 10px rgba(0, 0, 0, 0.55);
+    }
+
+    body.light-theme .tw-range::-webkit-slider-thumb {
+      border-color: #ffffff;
+      box-shadow: 0 0 0 2px rgba(15, 23, 42, 0.16), 0 2px 6px rgba(15, 23, 42, 0.25);
+    }
+
+    body.light-theme .tw-range:hover::-webkit-slider-thumb,
+    body.light-theme .tw-range:active::-webkit-slider-thumb {
+      box-shadow: 0 0 0 4px rgba(15, 23, 42, 0.18), 0 3px 10px rgba(15, 23, 42, 0.3);
     }
 
     .tw-item {
@@ -1047,7 +1076,7 @@
     <div class="bg-overlay"></div>
 
     <!-- Левый сайдбар -->
-    <aside class="launcher-sidebar relative z-10 w-full sm:w-[68px] shrink-0 px-4 py-3 sm:px-0 sm:py-6 flex sm:flex-col items-center justify-between">
+    <aside class="launcher-sidebar relative z-10 shrink-0">
       
       <!-- Кнопка на главную (PNG-логотип VEIL RUST) -->
       <button id="nav-home" onclick="goHome()" class="sidebar-icon-btn nav-active w-10 h-10 rounded-xl flex items-center justify-center cursor-pointer" data-i18n-title="homeTitle" title="На главную">
@@ -1055,7 +1084,7 @@
       </button>
 
       <!-- Центр: Инструменты (Калькулятор рейдов, Вайпблок), Магазин и соцсети -->
-      <div class="sidebar-nav-group flex sm:flex-col items-center justify-center gap-1.5 w-auto sm:w-full">
+      <div class="sidebar-nav-group">
         <!-- Калькулятор рейдов -->
         <button id="nav-raid" onclick="openRaidCalc()" class="sidebar-icon-btn w-10 h-10 rounded-xl flex items-center justify-center cursor-pointer" data-i18n-title="raidCalcTitle" title="Калькулятор рейдов">
           <svg class="w-[18px] h-[18px]" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
@@ -1081,17 +1110,16 @@
           <span id="wipeblock-sidebar-dot" class="hidden absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-amber-400"></span>
         </button>
 
-        <span class="w-[1px] h-5 sm:w-5 sm:h-[1px] bg-current opacity-10 my-0.5 sm:my-1.5 mx-1 sm:mx-0"></span>
+        <span class="block w-5 h-[1px] bg-current opacity-10 my-1.5 mx-auto"></span>
 
         <button onclick="openExternal('https://veilrust.gamestores.app/', t('toastShop'))" class="sidebar-icon-btn w-10 h-10 rounded-xl flex items-center justify-center cursor-pointer" data-i18n-title="shopTitle" title="Магазин">
           <svg class="w-[18px] h-[18px]" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
-            <circle cx="9" cy="20" r="1.5"/>
-            <circle cx="18" cy="20" r="1.5"/>
-            <path d="M2.5 3.5h2.7l2.2 11a1.5 1.5 0 0 0 1.5 1.2h8.8a1.5 1.5 0 0 0 1.45-1.12L21 7.5H6"/>
+            <path d="M6 7h12l-1 13H7L6 7z"/>
+            <path d="M9 7V6a3 3 0 0 1 6 0v1"/>
           </svg>
         </button>
 
-        <span class="w-[1px] h-5 sm:w-5 sm:h-[1px] bg-current opacity-10 my-0.5 sm:my-1.5 mx-1 sm:mx-0"></span>
+        <span class="block w-5 h-[1px] bg-current opacity-10 my-1.5 mx-auto"></span>
 
         <!-- Telegram -->
         <button onclick="openExternal('https://t.me/VEILRUST', 'Telegram: t.me/VEILRUST')" class="sidebar-icon-btn w-10 h-10 rounded-xl flex items-center justify-center cursor-pointer" title="Telegram">
@@ -1109,7 +1137,7 @@
 
       <!-- Настройки снизу -->
       <button onclick="openSettings()" class="sidebar-icon-btn w-10 h-10 rounded-xl flex items-center justify-center cursor-pointer" data-i18n-title="settingsTitle" title="Настройки">
-        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+        <svg class="w-[18px] h-[18px]" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/>
           <circle cx="12" cy="12" r="3"/>
         </svg>
@@ -1717,21 +1745,27 @@
 
             <!-- Основные ползунки и лимиты -->
             <div class="settings-card p-4 space-y-3.5">
-              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <div class="flex items-center justify-between text-xs mb-1.5">
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                <div class="tw-item rounded-xl px-3.5 py-3 space-y-2">
+                  <div class="flex items-center justify-between text-xs">
                     <span data-i18n="twFovLbl" class="font-semibold t-primary">Угол обзора (FOV)</span>
-                    <span id="tw-fov-val" class="font-mono font-bold t-primary">90</span>
+                    <span id="tw-fov-val" class="px-2 py-0.5 rounded-md bg-white/10 font-mono text-[11px] font-bold t-primary tabular-nums">90°</span>
                   </div>
-                  <input id="tw-fov-range" type="range" min="70" max="90" step="1" value="90" oninput="onTwRangeChange('fov', this.value)" class="tw-range" />
+                  <input id="tw-fov-range" type="range" min="70" max="90" step="1" value="90" style="--val-pct: 100%" oninput="onTwRangeChange('fov', this.value)" class="tw-range" />
+                  <div class="flex justify-between text-[10px] t-subtle font-mono">
+                    <span>70°</span><span>90°</span>
+                  </div>
                 </div>
 
-                <div>
-                  <div class="flex items-center justify-between text-xs mb-1.5">
+                <div class="tw-item rounded-xl px-3.5 py-3 space-y-2">
+                  <div class="flex items-center justify-between text-xs">
                     <span data-i18n="twDrawLbl" class="font-semibold t-primary">Дальность прорисовки</span>
-                    <span id="tw-draw-val" class="font-mono font-bold t-primary">1500</span>
+                    <span id="tw-draw-val" class="px-2 py-0.5 rounded-md bg-white/10 font-mono text-[11px] font-bold t-primary tabular-nums">1500</span>
                   </div>
-                  <input id="tw-draw-range" type="range" min="500" max="2500" step="100" value="1500" oninput="onTwRangeChange('drawDistance', this.value)" class="tw-range" />
+                  <input id="tw-draw-range" type="range" min="500" max="2500" step="100" value="1500" style="--val-pct: 50%" oninput="onTwRangeChange('drawDistance', this.value)" class="tw-range" />
+                  <div class="flex justify-between text-[10px] t-subtle font-mono">
+                    <span>500</span><span>2500</span>
+                  </div>
                 </div>
               </div>
 
@@ -2869,10 +2903,20 @@
       const fovVal = document.getElementById('tw-fov-val');
       const drawRange = document.getElementById('tw-draw-range');
       const drawVal = document.getElementById('tw-draw-val');
-      if (fovRange) fovRange.value = twState.fov;
-      if (fovVal) fovVal.textContent = twState.fov;
-      if (drawRange) drawRange.value = twState.drawDistance;
-      if (drawVal) drawVal.textContent = twState.drawDistance;
+      const fovNum = Math.min(90, Math.max(70, Number(twState.fov) || 90));
+      const drawNum = Math.min(2500, Math.max(500, Number(twState.drawDistance) || 1500));
+      const fovPct = ((fovNum - 70) / 20) * 100;
+      const drawPct = ((drawNum - 500) / 2000) * 100;
+      if (fovRange) {
+        fovRange.value = fovNum;
+        fovRange.style.setProperty('--val-pct', `${fovPct}%`);
+      }
+      if (fovVal) fovVal.textContent = `${fovNum}°`;
+      if (drawRange) {
+        drawRange.value = drawNum;
+        drawRange.style.setProperty('--val-pct', `${drawPct}%`);
+      }
+      if (drawVal) drawVal.textContent = drawNum;
 
       const fpsOpts = [60, 120, 144, 240, 0];
       const closestFps = fpsOpts.includes(Number(twState.fpsLimit)) ? Number(twState.fpsLimit) : (Number(twState.fpsLimit) > 240 ? 0 : 240);
