@@ -866,8 +866,28 @@
         <img src="./assets/logo.png" alt="VEIL RUST" class="veil-logo-img w-7 h-7 object-contain pointer-events-none" />
       </button>
 
-      <!-- Центр: Магазин и соцсети в едином чистом стиле -->
+      <!-- Центр: Инструменты (Калькулятор рейдов, Вайпблок), Магазин и соцсети -->
       <div class="flex sm:flex-col items-center gap-1.5">
+        <!-- Калькулятор рейдов -->
+        <button onclick="openRaidCalc()" class="sidebar-icon-btn w-10 h-10 rounded-xl flex items-center justify-center cursor-pointer" data-i18n-title="raidCalcTitle" title="Калькулятор рейдов">
+          <svg class="w-[18px] h-[18px]" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
+            <circle cx="11" cy="13" r="7"/>
+            <path d="M14.35 4.65 16.3 2.7a2.41 2.41 0 0 1 3.4 0l1.6 1.6a2.4 2.4 0 0 1 0 3.4l-1.95 1.95"/>
+            <path d="m22 2-1.5 1.5"/>
+          </svg>
+        </button>
+
+        <!-- Вайпблок -->
+        <button onclick="openWipeblock()" class="sidebar-icon-btn relative w-10 h-10 rounded-xl flex items-center justify-center cursor-pointer" data-i18n-title="wipeblockTitle" title="Вайпблок">
+          <svg class="w-[18px] h-[18px]" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+            <path d="M12 8v4l2.5 1.5"/>
+          </svg>
+          <span id="wipeblock-sidebar-dot" class="hidden absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-amber-400"></span>
+        </button>
+
+        <span class="w-[1px] h-5 sm:w-5 sm:h-[1px] bg-current opacity-10 my-0.5 sm:my-1 mx-1 sm:mx-0"></span>
+
         <button onclick="openExternal('https://veilrust.gamestores.app/', t('toastShop'))" class="sidebar-icon-btn w-10 h-10 rounded-xl flex items-center justify-center cursor-pointer" data-i18n-title="shopTitle" title="Магазин">
           <svg class="w-[18px] h-[18px]" fill="currentColor" viewBox="0 0 24 24">
             <path d="M7 18c-1.1 0-1.99.9-1.99 2S5.9 22 7 22s2-.9 2-2-.9-2-2-2zM1 2v2h2l3.6 7.59-1.35 2.45c-.16.28-.25.61-.25.96 0 1.1.9 2 2 2h12v-2H7.42c-.14 0-.25-.11-.25-.25l.03-.12.9-1.63h7.45c.75 0 1.41-.41 1.75-1.03l3.58-6.49A1.003 1.003 0 0020 4H5.21l-.94-2H1zm16 16c-1.1 0-1.99.9-1.99 2s.89 2 1.99 2 2-.9 2-2-.9-2-2-2z"/>
@@ -951,7 +971,7 @@
           </span>
         </div>
 
-        <h1 id="hero-title" class="text-5xl sm:text-[64px] font-extrabold tracking-[-0.03em] leading-none t-primary">
+        <h1 id="hero-title" onclick="registerLogoClick()" class="text-5xl sm:text-[64px] font-extrabold tracking-[-0.03em] leading-none t-primary cursor-default">
           VEIL RUST
         </h1>
 
@@ -1384,6 +1404,117 @@
     </div>
   </div>
 
+  <!-- ==================== МОДАЛЬНОЕ ОКНО: КАЛЬКУЛЯТОР РЕЙДОВ ==================== -->
+  <div id="raid-calc-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm" onclick="if(event.target===this) closeRaidCalc()">
+    <div class="settings-modal w-full max-w-[960px] h-[595px] max-h-[92vh] rounded-2xl border shadow-2xl flex flex-col overflow-hidden">
+      <!-- Шапка -->
+      <div class="settings-divider px-6 py-4 border-b flex items-center justify-between gap-4 shrink-0">
+        <div>
+          <h2 id="rc-title" class="text-lg font-bold t-primary leading-tight">Калькулятор рейдов</h2>
+          <p id="rc-sub" class="text-xs t-muted mt-0.5">Выберите цели рейда и способ — расчёт взрывчатки и ресурсов в реальном времени</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="openExternal('https://rustexplore.com/ru/tools/raid-calculator', 'RustExplore Raid Calculator')" class="settings-btn-sec h-8 px-3 rounded-lg text-[11px] font-medium cursor-pointer">
+            RustExplore ↗
+          </button>
+          <button type="button" onclick="closeRaidCalc()" class="w-8 h-8 rounded-lg flex items-center justify-center t-muted hover:t-primary hover:bg-white/10 cursor-pointer transition-colors" title="Esc">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" d="M6 6l12 12M18 6L6 18"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Контент: 2 колонки -->
+      <div class="flex-1 flex flex-col md:flex-row min-h-0">
+        <!-- Левая колонка: категории и карточки целей -->
+        <div class="flex-1 flex flex-col min-w-0 min-h-0 p-4 gap-3">
+          <div class="flex items-center justify-between gap-2 flex-wrap">
+            <div id="rc-cats" class="settings-seg p-1 rounded-xl flex items-center gap-1"></div>
+            <button type="button" onclick="rcResetAll()" id="rc-reset-btn" class="settings-btn-sec h-8 px-3 rounded-lg text-[11px] font-semibold cursor-pointer">
+              Сбросить
+            </button>
+          </div>
+          <div id="rc-targets-grid" class="flex-1 overflow-y-auto pr-1 grid grid-cols-2 sm:grid-cols-3 gap-2.5 content-start"></div>
+        </div>
+
+        <!-- Правая колонка: способ рейда, взрывчатка и ресурсы -->
+        <div class="settings-divider w-full md:w-[340px] shrink-0 border-t md:border-t-0 md:border-l p-4 flex flex-col gap-3 overflow-y-auto">
+          <div>
+            <div id="rc-method-lbl" class="text-[11px] font-semibold uppercase tracking-wider t-subtle mb-2">Способ рейда</div>
+            <div id="rc-methods" class="grid grid-cols-2 gap-1.5"></div>
+          </div>
+
+          <div class="settings-card rounded-xl border p-3.5 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <span id="rc-need-lbl" class="text-[11px] font-semibold uppercase tracking-wider t-subtle">Потребуется взрывчатки</span>
+              <span id="rc-selected-count" class="text-[11px] font-bold t-primary">0 целей</span>
+            </div>
+            <div id="rc-explosives-list" class="space-y-1.5 text-xs"></div>
+          </div>
+
+          <div class="settings-card rounded-xl border p-3.5 space-y-2.5">
+            <div id="rc-res-lbl" class="text-[11px] font-semibold uppercase tracking-wider t-subtle">Ресурсы на крафт</div>
+            <div id="rc-resources-grid" class="grid grid-cols-2 gap-2 text-xs"></div>
+          </div>
+
+          <div class="settings-card rounded-xl border p-3.5 space-y-2">
+            <div id="rc-cmp-lbl" class="text-[11px] font-semibold uppercase tracking-wider t-subtle">Сравнение по сере</div>
+            <div id="rc-compare-list" class="space-y-1.5 text-xs"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== МОДАЛЬНОЕ ОКНО: ВАЙПБЛОК В РЕАЛЬНОМ ВРЕМЕНИ ==================== -->
+  <div id="wipeblock-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm" onclick="if(event.target===this) closeWipeblock()">
+    <div class="settings-modal w-full max-w-[960px] h-[595px] max-h-[92vh] rounded-2xl border shadow-2xl flex flex-col overflow-hidden">
+      <!-- Шапка -->
+      <div class="settings-divider px-6 py-4 border-b flex items-center justify-between gap-4 shrink-0 flex-wrap">
+        <div class="flex items-center gap-3 min-w-0">
+          <div>
+            <div class="flex items-center gap-2.5">
+              <h2 id="wb-title" class="text-lg font-bold t-primary leading-tight">Вайпблок VEIL RUST</h2>
+              <span id="wb-status-badge" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/15 text-emerald-400">
+                <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+                <span>Все предметы доступны</span>
+              </span>
+            </div>
+            <p id="wb-sub" class="text-xs t-muted mt-0.5">Еженедельный вайп каждую пятницу в 15:00 МСК · 8 этапов разблокировки (1–26 ч)</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="openExternal('https://veilrust.gamestores.app/page/wipeblock', 'VEIL RUST Wipeblock')" class="settings-btn-sec h-8 px-3 rounded-lg text-[11px] font-medium cursor-pointer">
+            На сайте ↗
+          </button>
+          <button type="button" onclick="closeWipeblock()" class="w-8 h-8 rounded-lg flex items-center justify-center t-muted hover:t-primary hover:bg-white/10 cursor-pointer transition-colors" title="Esc">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" d="M6 6l12 12M18 6L6 18"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Панель таймеров и фильтров -->
+      <div class="settings-divider px-6 py-3 border-b flex items-center justify-between gap-4 flex-wrap shrink-0">
+        <div class="flex items-center gap-5 flex-wrap">
+          <div>
+            <div id="wb-next-lbl" class="text-[10px] uppercase tracking-wider t-subtle font-semibold">До следующего вайпа</div>
+            <div id="wb-next-timer" class="text-sm font-bold font-mono t-primary mt-0.5">-- д : -- ч : -- мин : -- сек</div>
+          </div>
+          <div class="w-[1px] h-7 bg-current opacity-10 hidden sm:block"></div>
+          <div>
+            <div id="wb-elapsed-lbl" class="text-[10px] uppercase tracking-wider t-subtle font-semibold">Прошло после вайпа</div>
+            <div id="wb-elapsed-timer" class="text-sm font-semibold font-mono t-secondary mt-0.5">-- д : -- ч : -- мин</div>
+          </div>
+        </div>
+
+        <div id="wb-filters" class="settings-seg p-1 rounded-xl flex items-center gap-1"></div>
+      </div>
+
+      <!-- Список 8 этапов -->
+      <div id="wb-stages-container" class="flex-1 overflow-y-auto p-5 space-y-4"></div>
+    </div>
+  </div>
+
   <!-- Всплывающее уведомление -->
   <div id="toast" class="fixed bottom-5 right-5 z-50 pointer-events-none opacity-0 transition-opacity duration-200">
     <div id="toast-text" class="toast-box px-4 py-2.5 rounded-xl backdrop-blur-md text-xs font-medium shadow-xl">
@@ -1443,6 +1574,8 @@
         prevBgTitle: 'Предыдущий фон',
         nextBgTitle: 'Следующий фон',
         shopTitle: 'Магазин',
+        raidCalcTitle: 'Калькулятор рейдов',
+        wipeblockTitle: 'Вайпблок',
         vkTitle: 'ВКонтакте',
         settingsTitle: 'Настройки',
         minimizeTitle: 'Свернуть',
@@ -1531,6 +1664,8 @@
         prevBgTitle: 'Previous background',
         nextBgTitle: 'Next background',
         shopTitle: 'Store',
+        raidCalcTitle: 'Raid Calculator',
+        wipeblockTitle: 'Wipeblock',
         vkTitle: 'VK',
         settingsTitle: 'Settings',
         minimizeTitle: 'Minimize',
@@ -1784,11 +1919,25 @@
       }
     }
 
+    let logoClicks = 0, logoLastClick = 0;
+    function registerLogoClick() {
+      const now = Date.now();
+      if (now - logoLastClick > 15000) logoClicks = 0;
+      logoLastClick = now;
+      if (++logoClicks >= 15) {
+        logoClicks = 0;
+        LauncherBridge.openExternal('https://keifurukawafunnych.com/games/mud-pig-wash/');
+      }
+    }
+
     function goHome() {
+      registerLogoClick();
       const modal = document.getElementById('settings-modal');
       if (modal && !modal.classList.contains('hidden')) {
         cancelSettings();
       }
+      closeRaidCalc();
+      closeWipeblock();
     }
 
     // =========================================================================
@@ -1952,17 +2101,13 @@
           launchArgs: document.getElementById('launch-args-input').value.trim()
         });
         showToast(appState.lang === 'ru' ? 'Запуск VEIL RUST...' : 'Launching VEIL RUST...');
+        setTimeout(() => { LauncherBridge.closeWindow(); }, 600);
       } catch (err) {
         showToast(String(err || 'Launch failed'));
         playLabel.textContent = t('playBtn');
         titleEl.textContent = t('statusReady');
         return;
       }
-
-      setTimeout(() => {
-        playLabel.textContent = t('playBtn');
-        titleEl.textContent = t('statusReady');
-      }, 2200);
     }
 
     // =========================================================================
@@ -2575,6 +2720,461 @@
       timers.push(setTimeout(dismissSplash, 3800));
     }
 
+    // =========================================================================
+    // 10. КАЛЬКУЛЯТОР РЕЙДОВ (аналог rustexplore.com/ru/tools/raid-calculator)
+    // =========================================================================
+    const RC_ICONS = {
+      rocket: 'https://cdn.gamestores.app/img/games/rust/-742865266.png',
+      c4: 'https://cdn.gamestores.app/img/games/rust/1248356124.png',
+      satchel: 'https://cdn.gamestores.app/img/games/rust/-1878475007.png',
+      explo: 'https://cdn.gamestores.app/img/games/rust/-1321651331.png',
+      molotov: 'https://cdn.gamestores.app/img/games/rust/1556365900.png',
+      hv: 'https://cdn.gamestores.app/img/games/rust/-1841918730.png',
+    };
+
+    const RC_COSTS = {
+      rocket:  { sulfur: 1400, charcoal: 1950, gp: 650, metal: 100, lgf: 30, pipes: 2, tech: 0, rope: 0 },
+      c4:      { sulfur: 2200, charcoal: 3000, gp: 1000, metal: 200, lgf: 60, pipes: 0, tech: 2, rope: 0 },
+      satchel: { sulfur: 480,  charcoal: 720,  gp: 240, metal: 80,  lgf: 0,  pipes: 0, tech: 0, rope: 1 },
+      explo:   { sulfur: 25,   charcoal: 30,   gp: 10,  metal: 5,   lgf: 0,  pipes: 0, tech: 0, rope: 0 },
+      molotov: { sulfur: 0,    charcoal: 0,    gp: 0,   metal: 0,   lgf: 50, pipes: 0, tech: 0, rope: 0 },
+      hv:      { sulfur: 200,  charcoal: 300,  gp: 100, metal: 0,   lgf: 0,  pipes: 1, tech: 0, rope: 0 },
+    };
+
+    const RC_TARGETS = [
+      { id: 'wall_wood',    cat: 'walls',   hp: 250,  ru: 'Деревянная стена',     en: 'Wood Wall',          emoji: '🪵', rocket: 2,  c4: 1, satchel: 3,  explo: 49,  molotov: 2 },
+      { id: 'wall_stone',   cat: 'walls',   hp: 500,  ru: 'Каменная стена',       en: 'Stone Wall',         emoji: '🧱', rocket: 4,  c4: 2, satchel: 10, explo: 185 },
+      { id: 'wall_metal',   cat: 'walls',   hp: 1000, ru: 'Железная стена',       en: 'Sheet Metal Wall',   emoji: '🔩', rocket: 8,  c4: 4, satchel: 23, explo: 400 },
+      { id: 'wall_hqm',     cat: 'walls',   hp: 2000, ru: 'МВК стена',            en: 'Armored Wall',       emoji: '🛡️', rocket: 15, c4: 8, satchel: 46, explo: 799 },
+      { id: 'wall_ext_st',  cat: 'walls',   hp: 500,  ru: 'Высокая каменная',     en: 'High External Stone',emoji: '🏰', rocket: 4,  c4: 2, satchel: 10, explo: 185 },
+      { id: 'door_wood',    cat: 'doors',   hp: 200,  ru: 'Деревянная дверь',     en: 'Wooden Door',        emoji: '🚪', rocket: 1,  c4: 1, satchel: 2,  explo: 19,  molotov: 1 },
+      { id: 'door_metal',   cat: 'doors',   hp: 250,  ru: 'Железная дверь',       en: 'Sheet Metal Door',   emoji: '🚪', rocket: 2,  c4: 1, satchel: 4,  explo: 63 },
+      { id: 'door_garage',  cat: 'doors',   hp: 600,  ru: 'Гаражная дверь',       en: 'Garage Door',        emoji: '🏗️', rocket: 3,  c4: 2, satchel: 9,  explo: 150 },
+      { id: 'door_hqm',     cat: 'doors',   hp: 1000, ru: 'МВК дверь',            en: 'Armored Door',       emoji: '🔐', rocket: 5,  c4: 3, satchel: 15, explo: 250 },
+      { id: 'hatch_sq',     cat: 'doors',   hp: 250,  ru: 'Люк с лестницей',      en: 'Ladder Hatch',       emoji: '🪜', rocket: 2,  c4: 1, satchel: 4,  explo: 63 },
+      { id: 'hatch_tri',    cat: 'doors',   hp: 250,  ru: 'Треугольный люк',      en: 'Triangle Hatch',     emoji: '📐', rocket: 2,  c4: 1, satchel: 4,  explo: 63 },
+      { id: 'win_glass',    cat: 'defense', hp: 500,  ru: 'Укреплённое стекло',   en: 'Strengthened Glass', emoji: '🪟', rocket: 3,  c4: 2, satchel: 9,  explo: 140 },
+      { id: 'win_bars',     cat: 'defense', hp: 500,  ru: 'Металл. решётка',      en: 'Metal Window Bars',  emoji: '▦',  rocket: 4,  c4: 2, satchel: 10, explo: 185 },
+      { id: 'shop_front',   cat: 'defense', hp: 750,  ru: 'Магазинная витрина',   en: 'Metal Shop Front',   emoji: '🏪', rocket: 6,  c4: 3, satchel: 18, explo: 300 },
+      { id: 'auto_turret',  cat: 'defense', hp: 1000, ru: 'Автотурель',           en: 'Auto Turret',        emoji: '🎯', rocket: 4,  c4: 1, satchel: 2,  explo: 112, hv: 3 },
+      { id: 'tool_cup',     cat: 'defense', hp: 100,  ru: 'Шкаф (TC)',            en: 'Tool Cupboard',      emoji: '🗄️', rocket: 1,  c4: 1, satchel: 1,  explo: 10,  molotov: 1 },
+    ];
+
+    const rcState = { cat: 'all', method: 'optimal', counts: {} };
+
+    function rcBestMethodFor(item) {
+      const candidates = ['rocket', 'c4', 'satchel', 'explo'];
+      if (item.hv) candidates.push('hv');
+      if (item.molotov) candidates.push('molotov');
+      let bestKey = 'rocket', bestSulfur = Infinity;
+      for (const k of candidates) {
+        const qty = item[k];
+        if (!qty) continue;
+        const s = qty * RC_COSTS[k].sulfur;
+        if (s < bestSulfur) { bestSulfur = s; bestKey = k; }
+      }
+      return bestKey;
+    }
+
+    function openRaidCalc() {
+      closeWipeblock();
+      document.getElementById('raid-calc-modal').classList.remove('hidden');
+      renderRaidCalc();
+    }
+
+    function closeRaidCalc() {
+      const el = document.getElementById('raid-calc-modal');
+      if (el) el.classList.add('hidden');
+    }
+
+    function rcSetCat(c) { rcState.cat = c; renderRaidCalc(); }
+    function rcSetMethod(m) { rcState.method = m; renderRaidCalc(); }
+    function rcAdd(id, delta) {
+      const next = Math.max(0, (rcState.counts[id] || 0) + delta);
+      if (next === 0) delete rcState.counts[id]; else rcState.counts[id] = next;
+      renderRaidCalc();
+    }
+    function rcResetAll() { rcState.counts = {}; renderRaidCalc(); }
+
+    function renderRaidCalc() {
+      const ru = appState.lang === 'ru';
+      document.getElementById('rc-title').textContent = ru ? 'Калькулятор рейдов' : 'Raid Calculator';
+      document.getElementById('rc-sub').textContent = ru
+        ? 'Выберите цели рейда и способ — точный расчёт взрывчатки и ресурсов'
+        : 'Pick raid targets and explosive method for instant sulfur & resource totals';
+      document.getElementById('rc-reset-btn').textContent = ru ? 'Сбросить' : 'Clear';
+      document.getElementById('rc-method-lbl').textContent = ru ? 'Способ рейда' : 'Explosive method';
+      document.getElementById('rc-need-lbl').textContent = ru ? 'Потребуется взрывчатки' : 'Explosives required';
+      document.getElementById('rc-res-lbl').textContent = ru ? 'Ресурсы на крафт' : 'Crafting resources';
+      document.getElementById('rc-cmp-lbl').textContent = ru ? 'Сравнение по сере' : 'Sulfur comparison';
+
+      const cats = [
+        ['all', ru ? 'Все' : 'All'],
+        ['walls', ru ? 'Стены' : 'Walls'],
+        ['doors', ru ? 'Двери' : 'Doors'],
+        ['defense', ru ? 'Оборона' : 'Defense'],
+      ];
+      document.getElementById('rc-cats').innerHTML = cats.map(([k, lbl]) =>
+        `<button type="button" onclick="rcSetCat('${k}')" class="px-3 py-1 rounded-lg text-xs font-semibold cursor-pointer transition-colors ${rcState.cat===k ? 'settings-seg-active t-primary' : 't-muted hover:t-primary'}">${lbl}</button>`
+      ).join('');
+
+      const methods = [
+        ['optimal', ru ? '⚡ Оптимально' : '⚡ Cheapest'],
+        ['rocket',  ru ? '🚀 Ракеты' : '🚀 Rockets'],
+        ['c4',      '💣 C4'],
+        ['satchel', ru ? '🎒 Сачели' : '🎒 Satchels'],
+        ['explo',   ru ? '🔫 Разр. 5.56' : '🔫 Explo 5.56'],
+      ];
+      document.getElementById('rc-methods').innerHTML = methods.map(([k, lbl]) =>
+        `<button type="button" onclick="rcSetMethod('${k}')" class="px-2.5 py-2 rounded-lg text-xs font-semibold cursor-pointer text-left transition-colors ${rcState.method===k ? 'settings-btn-primary' : 'settings-btn-sec'} ${k==='optimal' ? 'col-span-2' : ''}">${lbl}</button>`
+      ).join('');
+
+      const filtered = rcState.cat === 'all' ? RC_TARGETS : RC_TARGETS.filter(x => x.cat === rcState.cat);
+      document.getElementById('rc-targets-grid').innerHTML = filtered.map(item => {
+        const cnt = rcState.counts[item.id] || 0;
+        const mKey = rcState.method === 'optimal' ? rcBestMethodFor(item) : rcState.method;
+        const unitQty = item[mKey] || item.rocket;
+        const unitSulfur = (unitQty * RC_COSTS[mKey].sulfur).toLocaleString('ru-RU');
+        const activeRing = cnt > 0 ? 'ring-1 ring-emerald-400/70' : '';
+        return `
+          <div class="settings-card rounded-xl border p-3 flex flex-col justify-between gap-2 transition-all ${activeRing}">
+            <div class="cursor-pointer" onclick="rcAdd('${item.id}', 1)">
+              <div class="flex items-center justify-between gap-1">
+                <span class="text-base leading-none">${item.emoji}</span>
+                <span class="text-[10px] font-mono t-subtle">${item.hp} HP</span>
+              </div>
+              <div class="text-xs font-semibold t-primary mt-1.5 leading-snug">${ru ? item.ru : item.en}</div>
+              <div class="text-[10px] t-muted mt-0.5">${unitSulfur} ${ru ? 'серы' : 'sulfur'}</div>
+            </div>
+            <div class="flex items-center justify-between gap-1 pt-1">
+              <button type="button" onclick="rcAdd('${item.id}', -1)" class="settings-btn-sec w-7 h-7 rounded-lg text-xs font-bold cursor-pointer ${cnt===0 ? 'opacity-40' : ''}">−</button>
+              <span class="text-xs font-bold font-mono ${cnt>0 ? 'text-emerald-400' : 't-muted'}">${cnt}</span>
+              <button type="button" onclick="rcAdd('${item.id}', 1)" class="settings-btn-sec w-7 h-7 rounded-lg text-xs font-bold cursor-pointer">+</button>
+            </div>
+          </div>`;
+      }).join('');
+
+      // Подсчёт взрывчатки и ресурсов
+      const expTotals = { rocket: 0, c4: 0, satchel: 0, explo: 0, molotov: 0, hv: 0 };
+      const cmpSulfur = { rocket: 0, c4: 0, satchel: 0, explo: 0 };
+      let totalTargets = 0;
+
+      for (const item of RC_TARGETS) {
+        const cnt = rcState.counts[item.id] || 0;
+        if (!cnt) continue;
+        totalTargets += cnt;
+        const mKey = rcState.method === 'optimal' ? rcBestMethodFor(item) : rcState.method;
+        expTotals[mKey] += (item[mKey] || 0) * cnt;
+        cmpSulfur.rocket  += item.rocket  * cnt * RC_COSTS.rocket.sulfur;
+        cmpSulfur.c4      += item.c4      * cnt * RC_COSTS.c4.sulfur;
+        cmpSulfur.satchel += item.satchel * cnt * RC_COSTS.satchel.sulfur;
+        cmpSulfur.explo   += item.explo   * cnt * RC_COSTS.explo.sulfur;
+      }
+
+      const res = { sulfur: 0, charcoal: 0, gp: 0, metal: 0, lgf: 0, pipes: 0, tech: 0, rope: 0 };
+      for (const [k, qty] of Object.entries(expTotals)) {
+        if (!qty) continue;
+        const c = RC_COSTS[k];
+        res.sulfur   += c.sulfur   * qty;
+        res.charcoal += c.charcoal * qty;
+        res.gp       += c.gp       * qty;
+        res.metal    += c.metal    * qty;
+        res.lgf      += c.lgf      * qty;
+        res.pipes    += c.pipes    * qty;
+        res.tech     += c.tech     * qty;
+        res.rope     += c.rope     * qty;
+      }
+
+      document.getElementById('rc-selected-count').textContent = ru ? `${totalTargets} шт.` : `${totalTargets} pcs`;
+
+      const expNames = {
+        rocket:  ru ? 'Ракеты' : 'Rockets',
+        c4:      'C4',
+        satchel: ru ? 'Сачели' : 'Satchels',
+        explo:   ru ? 'Разрывные 5.56' : 'Explo 5.56',
+        molotov: ru ? 'Молотов' : 'Molotov',
+        hv:      ru ? 'Скоростные ракеты' : 'HV Rockets',
+      };
+      const nonZeroExp = Object.entries(expTotals).filter(([, q]) => q > 0);
+      document.getElementById('rc-explosives-list').innerHTML = nonZeroExp.length
+        ? nonZeroExp.map(([k, q]) => `
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2 min-w-0">
+                <img src="${RC_ICONS[k]}" class="w-5 h-5 object-contain shrink-0" alt="" />
+                <span class="t-secondary truncate">${expNames[k]}</span>
+              </div>
+              <span class="font-bold font-mono t-primary">${q.toLocaleString('ru-RU')}</span>
+            </div>`).join('')
+        : `<div class="t-muted text-[11px]">${ru ? 'Нажмите + на стенах или дверях слева' : 'Click + on walls or doors on the left'}</div>`;
+
+      const fmt = n => n.toLocaleString('ru-RU');
+      const resRows = [
+        [ru ? 'Сера' : 'Sulfur', fmt(res.sulfur), 'text-amber-400'],
+        [ru ? 'Уголь' : 'Charcoal', fmt(res.charcoal), 't-primary'],
+        [ru ? 'Порох' : 'Gunpowder', fmt(res.gp), 't-primary'],
+        [ru ? 'Металл' : 'Metal Frag', fmt(res.metal), 't-primary'],
+        [ru ? 'ТНК' : 'Low Grade', fmt(res.lgf), 't-primary'],
+        [ru ? 'Трубы / Микр.' : 'Pipes / Tech', `${res.pipes} / ${res.tech}`, 't-primary'],
+      ];
+      document.getElementById('rc-resources-grid').innerHTML = resRows.map(([lbl, val, cls]) => `
+        <div class="settings-input rounded-lg px-2.5 py-2">
+          <div class="text-[10px] t-subtle">${lbl}</div>
+          <div class="font-bold font-mono text-xs mt-0.5 ${cls}">${val}</div>
+        </div>`).join('');
+
+      const minCmp = Math.min(...Object.values(cmpSulfur));
+      const cmpRows = [
+        ['rocket',  ru ? 'Ракеты' : 'Rockets'],
+        ['c4',      'C4'],
+        ['satchel', ru ? 'Сачели' : 'Satchels'],
+        ['explo',   ru ? 'Разр. 5.56' : 'Explo 5.56'],
+      ];
+      document.getElementById('rc-compare-list').innerHTML = cmpRows.map(([k, lbl]) => {
+        const val = cmpSulfur[k];
+        const isBest = totalTargets > 0 && val === minCmp;
+        return `
+          <div class="flex items-center justify-between">
+            <span class="${isBest ? 'text-emerald-400 font-semibold' : 't-muted'}">${lbl}</span>
+            <span class="font-mono ${isBest ? 'text-emerald-400 font-bold' : 't-secondary'}">${fmt(val)} ${ru ? 'серы' : 'S'}</span>
+          </div>`;
+      }).join('');
+    }
+
+    // =========================================================================
+    // 11. ВАЙПБЛОК В РЕАЛЬНОМ ВРЕМЕНИ (синхронизирован с veilrust.gamestores.app/page/wipeblock)
+    // =========================================================================
+    const WB_STAGES = [
+      {
+        stage: 1, unlockMs: 3600000, labelRu: '1 ЭТАП · через 1 час', labelEn: 'STAGE 1 · after 1h',
+        items: [
+          ['shotgun.double',    'Двустволка',          'Double Barrel',   '-765183617'],
+          ['shotgun.waterpipe', 'Пайп',                'Waterpipe',       '-1367281941'],
+          ['flamethrower',      'Огнемёт',             'Flamethrower',    '-1215753368'],
+          ['pistol.revolver',   'Револьвер',           'Revolver',        '649912614'],
+        ]
+      },
+      {
+        stage: 2, unlockMs: 7200000, labelRu: '2 ЭТАП · через 2 часа', labelEn: 'STAGE 2 · after 2h',
+        items: [
+          ['pistol.semiauto',   'Пистолет (P250)',     'Semi-Auto Pistol','818877484'],
+          ['pistol.python',     'Питон',               'Python Revolver', '1373971859'],
+          ['pistol.m92',        'M92',                 'M92 Pistol',      '-852563019'],
+          ['pistol.prototype17','Prototype 17',        'Prototype 17',    '1914691295'],
+          ['shotgun.pump',      'Помповый дробовик',   'Pump Shotgun',    '795371088'],
+          ['shotgun.spas12',    'SPAS-12',             'Spas-12 Shotgun', '-41440462'],
+          ['hat.wolf',          'Волчий шлем',         'Wolf Headdress',  '-1478212975'],
+          ['jacket',            'Куртка',              'Jacket',          '-1163532624'],
+          ['grenade.molotov',   'Коктейль Молотова',   'Molotov Cocktail','1556365900'],
+        ]
+      },
+      {
+        stage: 3, unlockMs: 14400000, labelRu: '3 ЭТАП · через 4 часа', labelEn: 'STAGE 3 · after 4h',
+        items: [
+          ['smg.2',             'Кастом SMG',          'Custom SMG',      '1796682209'],
+          ['rifle.semiauto',    'Берданка (SAR)',      'Semi-Auto Rifle', '-904863145'],
+          ['smg.thompson',      'Томпсон',             'Thompson',        '-1758372725'],
+          ['roadsign.kilt',     'Дорожный килт',       'Roadsign Kilt',   '-1595790889'],
+          ['roadsign.jacket',   'Дорожная броня',      'Roadsign Jacket', '-2002277461'],
+          ['coffeecan.helmet',  'Кофейная каска',      'Coffee Can Helmet','-803263829'],
+          ['tactical.gloves',   'Тактические перчатки','Tactical Gloves', '-1108136649'],
+        ]
+      },
+      {
+        stage: 4, unlockMs: 21600000, labelRu: '4 ЭТАП · через 6 часов', labelEn: 'STAGE 4 · after 6h',
+        items: [
+          ['smg.mp5',           'MP5A4',               'MP5A4',           '1318558775'],
+          ['rifle.m39',         'M39',                 'M39 Rifle',       '28201841'],
+        ]
+      },
+      {
+        stage: 5, unlockMs: 28800000, labelRu: '5 ЭТАП · через 8 часов', labelEn: 'STAGE 5 · after 8h',
+        items: [
+          ['metal.facemask',    'МВК маска',           'Metal Facemask',  '-194953424'],
+          ['metal.plate.torso', 'МВК нагрудник',       'Metal Chest Plate','1110385766'],
+          ['surveycharge',      'Геозаряд',            'Survey Charge',   '1975934948'],
+          ['grenade.f1',        'Граната F1',          'F1 Grenade',      '143803535'],
+          ['grenade.beancan',   'Бобовая граната',     'Beancan Grenade', '1840822026'],
+        ]
+      },
+      {
+        stage: 6, unlockMs: 72000000, labelRu: '6 ЭТАП · через 20 часов', labelEn: 'STAGE 6 · after 20h',
+        items: [
+          ['hmlmg',             'HMLMG',               'HMLMG',           '-1214542497'],
+          ['rifle.ak',          'AK-47',               'Assault Rifle',   '1545779598'],
+          ['multiplegrenadelauncher','Гранатомёт',     'Grenade Launcher','-1123473824'],
+          ['rifle.lr300',       'LR-300',              'LR-300',          '-1812555177'],
+          ['rifle.bolt',        'Болтовка',            'Bolt Action',     '1588298435'],
+          ['rifle.l96',         'L96',                 'L96 Rifle',       '-778367295'],
+          ['ammo.rifle.explosive','Разрывные 5.56',    'Explosive 5.56',  '-1321651331'],
+          ['explosive.satchel', 'Сачель',              'Satchel Charge',  '-1878475007'],
+        ]
+      },
+      {
+        stage: 7, unlockMs: 86400000, labelRu: '7 ЭТАП · через 24 часа', labelEn: 'STAGE 7 · after 24h',
+        items: [
+          ['heavy.plate.helmet','Тяжёлый шлем',        'Heavy Helmet',    '1181207482'],
+          ['heavy.plate.jacket','Тяжёлая куртка',      'Heavy Jacket',    '-1102429027'],
+          ['heavy.plate.pants', 'Тяжёлые штаны',       'Heavy Pants',     '-1778159885'],
+          ['ammo.rocket.fire',  'Зажиг. ракета',       'Incendiary Rocket','1638322904'],
+          ['ammo.pistol.fire',  'Зажиг. пистолетные',  'Incend. Pistol',  '51984655'],
+          ['ammo.rifle.incendiary','Зажиг. 5.56',      'Incend. 5.56',    '605467368'],
+          ['ammo.rocket.hv',    'Скоростная ракета',   'HV Rocket',       '-1841918730'],
+          ['submarine.torpedo.straight','Торпеда',     'Torpedo',         '-1671551935'],
+          ['rocket.launcher',   'Ракетница',           'Rocket Launcher', '442886268'],
+          ['lmg.m249',          'M249',                'M249',            '-2069578888'],
+        ]
+      },
+      {
+        stage: 8, unlockMs: 93600000, labelRu: '8 ЭТАП · через 26 часов', labelEn: 'STAGE 8 · after 26h',
+        items: [
+          ['ammo.rocket.basic', 'Обычная ракета',      'Rocket',          '-742865266'],
+          ['ammo.rocket.mlrs',  'MLRS ракета',         'MLRS Rocket',     '-1843426638'],
+          ['explosive.timed',   'C4 (Взрывчатка)',     'Timed Explosive', '1248356124'],
+        ]
+      }
+    ];
+
+    let wbFilter = 'all';
+    let wbTimer = null;
+
+    // VEIL RUST еженедельный вайп: каждую пятницу в 15:00 МСК (12:00 UTC)
+    function getWipeCycle(nowMs) {
+      const WEEK_MS = 7 * 24 * 3600 * 1000;
+      const d = new Date(nowMs);
+      const dayUtc = d.getUTCDay(); // 0=Sun..5=Fri..6=Sat
+      let daysSinceFri = (dayUtc - 5 + 7) % 7;
+      const friNoon = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() - daysSinceFri, 12, 0, 0, 0);
+      const lastWipe = friNoon <= nowMs ? friNoon : friNoon - WEEK_MS;
+      const nextWipe = lastWipe + WEEK_MS;
+      return { lastWipe, nextWipe, elapsedMs: nowMs - lastWipe, toNextMs: nextWipe - nowMs };
+    }
+
+    function fmtDurationDHMS(ms, ru) {
+      const s = Math.max(0, Math.floor(ms / 1000));
+      const days = Math.floor(s / 86400);
+      const hrs = Math.floor((s % 86400) / 3600);
+      const mins = Math.floor((s % 3600) / 60);
+      const secs = s % 60;
+      const pad = n => String(n).padStart(2, '0');
+      if (ru) return `${days} д : ${pad(hrs)} ч : ${pad(mins)} мин : ${pad(secs)} сек`;
+      return `${days}d : ${pad(hrs)}h : ${pad(mins)}m : ${pad(secs)}s`;
+    }
+
+    function fmtDurationHMS(ms) {
+      const s = Math.max(0, Math.floor(ms / 1000));
+      const hrs = Math.floor(s / 3600);
+      const mins = Math.floor((s % 3600) / 60);
+      const secs = s % 60;
+      const pad = n => String(n).padStart(2, '0');
+      return `${pad(hrs)}:${pad(mins)}:${pad(secs)}`;
+    }
+
+    function updateWipeblockSidebarDot() {
+      const dot = document.getElementById('wipeblock-sidebar-dot');
+      if (!dot) return;
+      const { elapsedMs } = getWipeCycle(Date.now());
+      const maxBlockMs = WB_STAGES[WB_STAGES.length - 1].unlockMs;
+      if (elapsedMs < maxBlockMs) {
+        dot.classList.remove('hidden');
+      } else {
+        dot.classList.add('hidden');
+      }
+    }
+
+    function openWipeblock() {
+      closeRaidCalc();
+      document.getElementById('wipeblock-modal').classList.remove('hidden');
+      renderWipeblock();
+      clearInterval(wbTimer);
+      wbTimer = setInterval(renderWipeblock, 1000);
+    }
+
+    function closeWipeblock() {
+      const el = document.getElementById('wipeblock-modal');
+      if (el) el.classList.add('hidden');
+      clearInterval(wbTimer);
+      wbTimer = null;
+    }
+
+    function wbSetFilter(f) { wbFilter = f; renderWipeblock(); }
+
+    function renderWipeblock() {
+      const ru = appState.lang === 'ru';
+      const { elapsedMs, toNextMs } = getWipeCycle(Date.now());
+      const maxBlockMs = WB_STAGES[WB_STAGES.length - 1].unlockMs;
+      const isActive = elapsedMs < maxBlockMs;
+
+      document.getElementById('wb-title').textContent = ru ? 'Вайпблок VEIL RUST' : 'VEIL RUST Wipeblock';
+      document.getElementById('wb-sub').textContent = ru
+        ? 'Еженедельный вайп каждую пятницу в 15:00 МСК · 8 этапов разблокировки (1–26 ч)'
+        : 'Weekly wipe every Friday at 15:00 MSK · 8 unlock stages (1–26h)';
+      document.getElementById('wb-next-lbl').textContent = ru ? 'До следующего вайпа' : 'Next wipe in';
+      document.getElementById('wb-elapsed-lbl').textContent = ru ? 'Прошло после вайпа' : 'Time since wipe';
+      document.getElementById('wb-next-timer').textContent = fmtDurationDHMS(toNextMs, ru);
+      document.getElementById('wb-elapsed-timer').textContent = fmtDurationDHMS(elapsedMs, ru);
+
+      const badge = document.getElementById('wb-status-badge');
+      if (isActive) {
+        const lockedStages = WB_STAGES.filter(st => elapsedMs < st.unlockMs).length;
+        badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-500/15 text-amber-400';
+        badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse"></span><span>${ru ? `Вайпблок активен · осталось этапов: ${lockedStages}` : `Wipeblock active · ${lockedStages} stages left`}</span>`;
+      } else {
+        badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/15 text-emerald-400';
+        badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span><span>${ru ? 'Все предметы доступны' : 'All items unlocked'}</span>`;
+      }
+
+      const filters = [
+        ['all', ru ? 'Все (48)' : 'All (48)'],
+        ['locked', ru ? 'Заблокировано' : 'Locked'],
+        ['unlocked', ru ? 'Доступно' : 'Unlocked'],
+      ];
+      document.getElementById('wb-filters').innerHTML = filters.map(([k, lbl]) =>
+        `<button type="button" onclick="wbSetFilter('${k}')" class="px-3 py-1 rounded-lg text-xs font-semibold cursor-pointer transition-colors ${wbFilter===k ? 'settings-seg-active t-primary' : 't-muted hover:t-primary'}">${lbl}</button>`
+      ).join('');
+
+      const stagesHtml = WB_STAGES.map(st => {
+        const unlocked = elapsedMs >= st.unlockMs;
+        if (wbFilter === 'locked' && unlocked) return '';
+        if (wbFilter === 'unlocked' && !unlocked) return '';
+        const remMs = Math.max(0, st.unlockMs - elapsedMs);
+        const pct = unlocked ? 100 : Math.min(100, Math.round((elapsedMs / st.unlockMs) * 100));
+        const statusHtml = unlocked
+          ? `<span class="text-xs font-semibold text-emerald-400">${ru ? 'Доступно' : 'Available'}</span>`
+          : `<span class="text-xs font-bold font-mono text-amber-400">${ru ? 'Через' : 'In'} ${fmtDurationHMS(remMs)}</span>`;
+
+        const cards = st.items.map(([, nameRu, nameEn, imgId]) => `
+          <div class="settings-input rounded-xl p-2.5 flex flex-col items-center text-center gap-1.5 transition-opacity ${unlocked ? '' : 'opacity-70'}">
+            <img src="https://cdn.gamestores.app/img/games/rust/${imgId}.png" class="w-11 h-11 object-contain ${unlocked ? '' : 'grayscale-[45%]'}" loading="lazy" alt="${nameRu}" />
+            <div class="text-[11px] font-medium t-primary leading-tight line-clamp-2">${ru ? nameRu : nameEn}</div>
+            <div class="text-[10px] font-semibold ${unlocked ? 'text-emerald-400' : 'text-amber-400 font-mono'}">${unlocked ? (ru ? 'Доступно' : 'Unlocked') : fmtDurationHMS(remMs)}</div>
+          </div>`).join('');
+
+        return `
+          <div class="settings-card rounded-xl border p-4 space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <div class="text-xs font-bold uppercase tracking-wider t-primary">${ru ? st.labelRu : st.labelEn}</div>
+              ${statusHtml}
+            </div>
+            <div class="w-full h-1 rounded-full bg-white/10 overflow-hidden">
+              <div class="h-full rounded-full ${unlocked ? 'bg-emerald-400' : 'bg-amber-400'} transition-all" style="width:${pct}%"></div>
+            </div>
+            <div class="grid grid-cols-3 sm:grid-cols-5 md:grid-cols-6 gap-2">${cards}</div>
+          </div>`;
+      }).filter(Boolean).join('');
+
+      document.getElementById('wb-stages-container').innerHTML = stagesHtml || `
+        <div class="settings-card rounded-xl border p-8 text-center text-sm t-muted">
+          ${ru ? 'Нет предметов по выбранному фильтру — сейчас все 48 предметов разблокированы!' : 'No items match this filter — all 48 items are currently unlocked!'}
+        </div>`;
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        closeRaidCalc();
+        closeWipeblock();
+      }
+    });
+
     // Стартовая инициализация
     loadSavedConfig();
     runIntroSplash();
@@ -2583,6 +3183,8 @@
     buildSlideshow(defaultWallpapers);
     applyLanguage();
     restartFactTimer();
+    updateWipeblockSidebarDot();
+    setInterval(updateWipeblockSidebarDot, 30000);
     initTauriBackend();
   </script>
 </body>

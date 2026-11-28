@@ -540,7 +540,11 @@ async fn get_servers_status() -> ServersStatusResponse {
 }
 
 #[tauri::command]
-async fn launch_game(game_path: String, launch_args: String) -> Result<(), String> {
+async fn launch_game(
+    app: tauri::AppHandle,
+    game_path: String,
+    launch_args: String,
+) -> Result<(), String> {
     let base = resolve_game_dir(Path::new(game_path.trim()));
     let exe_path = base.join("RustClient.exe");
     if !exe_path.is_file() {
@@ -565,6 +569,13 @@ async fn launch_game(game_path: String, launch_args: String) -> Result<(), Strin
 
     cmd.spawn()
         .map_err(|e| format!("Не удалось запустить RustClient.exe: {}", e))?;
+
+    // Close the launcher cleanly right after RustClient.exe spawns
+    let app_handle = app.clone();
+    std::thread::spawn(move || {
+        std::thread::sleep(Duration::from_millis(650));
+        app_handle.exit(0);
+    });
 
     Ok(())
 }
