@@ -936,17 +936,24 @@
         <!-- Калькулятор рейдов -->
         <button id="nav-raid" onclick="openRaidCalc()" class="sidebar-icon-btn w-10 h-10 rounded-xl flex items-center justify-center cursor-pointer" data-i18n-title="raidCalcTitle" title="Калькулятор рейдов">
           <svg class="w-[18px] h-[18px]" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
-            <circle cx="11" cy="13" r="7"/>
-            <path d="M14.35 4.65 16.3 2.7a2.41 2.41 0 0 1 3.4 0l1.6 1.6a2.4 2.4 0 0 1 0 3.4l-1.95 1.95"/>
-            <path d="m22 2-1.5 1.5"/>
+            <rect x="4" y="2" width="16" height="20" rx="2.5"/>
+            <line x1="8" y1="6" x2="16" y2="6"/>
+            <line x1="8" y1="11" x2="8.01" y2="11"/>
+            <line x1="12" y1="11" x2="12.01" y2="11"/>
+            <line x1="16" y1="11" x2="16.01" y2="11"/>
+            <line x1="8" y1="15" x2="8.01" y2="15"/>
+            <line x1="12" y1="15" x2="12.01" y2="15"/>
+            <line x1="16" y1="15" x2="16.01" y2="15"/>
+            <line x1="8" y1="19" x2="12" y2="19"/>
+            <line x1="16" y1="19" x2="16.01" y2="19"/>
           </svg>
         </button>
 
         <!-- Вайпблок -->
         <button id="nav-wipeblock" onclick="openWipeblock()" class="sidebar-icon-btn relative w-10 h-10 rounded-xl flex items-center justify-center cursor-pointer" data-i18n-title="wipeblockTitle" title="Вайпблок">
           <svg class="w-[18px] h-[18px]" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
-            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
-            <path d="M12 8v4l2.5 1.5"/>
+            <circle cx="12" cy="12" r="9"/>
+            <polyline points="12 7 12 12 15.5 14"/>
           </svg>
           <span id="wipeblock-sidebar-dot" class="hidden absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-amber-400"></span>
         </button>
@@ -2839,22 +2846,22 @@
     };
 
     const RC_TARGETS = [
-      { id: 'wall_wood',    cat: 'walls',   hp: 250,  tagRu: 'Стена',   tagEn: 'Wall',    ru: 'Деревянная стена',   en: 'Wood Wall',           rocket: 2,  c4: 1, satchel: 3,  explo: 49,  molotov: 2 },
-      { id: 'wall_stone',   cat: 'walls',   hp: 500,  tagRu: 'Стена',   tagEn: 'Wall',    ru: 'Каменная стена',     en: 'Stone Wall',          rocket: 4,  c4: 2, satchel: 10, explo: 185 },
-      { id: 'wall_metal',   cat: 'walls',   hp: 1000, tagRu: 'Стена',   tagEn: 'Wall',    ru: 'Железная стена',     en: 'Sheet Metal Wall',    rocket: 8,  c4: 4, satchel: 23, explo: 400 },
-      { id: 'wall_hqm',     cat: 'walls',   hp: 2000, tagRu: 'Стена',   tagEn: 'Wall',    ru: 'МВК стена',          en: 'Armored Wall',        rocket: 15, c4: 8, satchel: 46, explo: 799 },
-      { id: 'wall_ext_st',  cat: 'walls',   hp: 500,  tagRu: 'Забор',   tagEn: 'Ext',     ru: 'Высокая каменная',   en: 'High External Stone', rocket: 4,  c4: 2, satchel: 10, explo: 185 },
-      { id: 'door_wood',    cat: 'doors',   hp: 200,  tagRu: 'Дверь',   tagEn: 'Door',    ru: 'Деревянная дверь',   en: 'Wooden Door',         rocket: 1,  c4: 1, satchel: 2,  explo: 19,  molotov: 1 },
-      { id: 'door_metal',   cat: 'doors',   hp: 250,  tagRu: 'Дверь',   tagEn: 'Door',    ru: 'Железная дверь',     en: 'Sheet Metal Door',    rocket: 2,  c4: 1, satchel: 4,  explo: 63 },
-      { id: 'door_garage',  cat: 'doors',   hp: 600,  tagRu: 'Дверь',   tagEn: 'Door',    ru: 'Гаражная дверь',     en: 'Garage Door',         rocket: 3,  c4: 2, satchel: 9,  explo: 150 },
-      { id: 'door_hqm',     cat: 'doors',   hp: 1000, tagRu: 'Дверь',   tagEn: 'Door',    ru: 'МВК дверь',          en: 'Armored Door',        rocket: 5,  c4: 3, satchel: 15, explo: 250 },
-      { id: 'hatch_sq',     cat: 'doors',   hp: 250,  tagRu: 'Люк',     tagEn: 'Hatch',   ru: 'Люк с лестницей',    en: 'Ladder Hatch',        rocket: 2,  c4: 1, satchel: 4,  explo: 63 },
-      { id: 'hatch_tri',    cat: 'doors',   hp: 250,  tagRu: 'Люк',     tagEn: 'Hatch',   ru: 'Треугольный люк',    en: 'Triangle Hatch',      rocket: 2,  c4: 1, satchel: 4,  explo: 63 },
-      { id: 'win_glass',    cat: 'defense', hp: 500,  tagRu: 'Окно',    tagEn: 'Window',  ru: 'Укреплённое стекло', en: 'Strengthened Glass',  rocket: 3,  c4: 2, satchel: 9,  explo: 140 },
-      { id: 'win_bars',     cat: 'defense', hp: 500,  tagRu: 'Окно',    tagEn: 'Window',  ru: 'Металл. решётка',    en: 'Metal Window Bars',   rocket: 4,  c4: 2, satchel: 10, explo: 185 },
-      { id: 'shop_front',   cat: 'defense', hp: 750,  tagRu: 'Окно',    tagEn: 'Window',  ru: 'Магазинная витрина', en: 'Metal Shop Front',    rocket: 6,  c4: 3, satchel: 18, explo: 300 },
-      { id: 'auto_turret',  cat: 'defense', hp: 1000, tagRu: 'Оборона', tagEn: 'Defense', ru: 'Автотурель',         en: 'Auto Turret',         rocket: 4,  c4: 1, satchel: 2,  explo: 112, hv: 3 },
-      { id: 'tool_cup',     cat: 'defense', hp: 100,  tagRu: 'База',    tagEn: 'Base',    ru: 'Шкаф (TC)',          en: 'Tool Cupboard',       rocket: 1,  c4: 1, satchel: 1,  explo: 10,  molotov: 1 },
+      { id: 'wall_wood',    cat: 'walls',   hp: 250,  img: './assets/raid/wall-wood.png',      isWall: true,  ru: 'Деревянная стена',   en: 'Wood Wall',           rocket: 2,  c4: 1, satchel: 3,  explo: 49,  molotov: 2 },
+      { id: 'wall_stone',   cat: 'walls',   hp: 500,  img: './assets/raid/wall-stone.png',     isWall: true,  ru: 'Каменная стена',     en: 'Stone Wall',          rocket: 4,  c4: 2, satchel: 10, explo: 185 },
+      { id: 'wall_metal',   cat: 'walls',   hp: 1000, img: './assets/raid/wall-metal.png',     isWall: true,  ru: 'Железная стена',     en: 'Sheet Metal Wall',    rocket: 8,  c4: 4, satchel: 23, explo: 400 },
+      { id: 'wall_hqm',     cat: 'walls',   hp: 2000, img: './assets/raid/wall-hqm.png',       isWall: true,  ru: 'МВК стена',          en: 'Armored Wall',        rocket: 15, c4: 8, satchel: 46, explo: 799 },
+      { id: 'wall_ext_st',  cat: 'walls',   hp: 500,  img: './assets/raid/wall-ext-stone.png', isWall: false, ru: 'Высокая каменная',   en: 'High External Stone', rocket: 4,  c4: 2, satchel: 10, explo: 185 },
+      { id: 'door_wood',    cat: 'doors',   hp: 200,  img: './assets/raid/door-wood.png',      isWall: false, ru: 'Деревянная дверь',   en: 'Wooden Door',         rocket: 1,  c4: 1, satchel: 2,  explo: 19,  molotov: 1 },
+      { id: 'door_metal',   cat: 'doors',   hp: 250,  img: './assets/raid/door-metal.png',     isWall: false, ru: 'Железная дверь',     en: 'Sheet Metal Door',    rocket: 2,  c4: 1, satchel: 4,  explo: 63 },
+      { id: 'door_garage',  cat: 'doors',   hp: 600,  img: './assets/raid/door-garage.png',    isWall: false, ru: 'Гаражная дверь',     en: 'Garage Door',         rocket: 3,  c4: 2, satchel: 9,  explo: 150 },
+      { id: 'door_hqm',     cat: 'doors',   hp: 1000, img: './assets/raid/door-hqm.png',       isWall: false, ru: 'МВК дверь',          en: 'Armored Door',        rocket: 5,  c4: 3, satchel: 15, explo: 250 },
+      { id: 'hatch_sq',     cat: 'doors',   hp: 250,  img: './assets/raid/hatch-sq.png',       isWall: false, ru: 'Люк с лестницей',    en: 'Ladder Hatch',        rocket: 2,  c4: 1, satchel: 4,  explo: 63 },
+      { id: 'hatch_tri',    cat: 'doors',   hp: 250,  img: './assets/raid/hatch-tri.png',      isWall: false, ru: 'Треугольный люк',    en: 'Triangle Hatch',      rocket: 2,  c4: 1, satchel: 4,  explo: 63 },
+      { id: 'win_glass',    cat: 'defense', hp: 500,  img: './assets/raid/win-glass.png',      isWall: false, ru: 'Укреплённое стекло', en: 'Strengthened Glass',  rocket: 3,  c4: 2, satchel: 9,  explo: 140 },
+      { id: 'win_bars',     cat: 'defense', hp: 500,  img: './assets/raid/win-bars.png',       isWall: false, ru: 'Металл. решётка',    en: 'Metal Window Bars',   rocket: 4,  c4: 2, satchel: 10, explo: 185 },
+      { id: 'shop_front',   cat: 'defense', hp: 750,  img: './assets/raid/shop-front.png',     isWall: false, ru: 'Магазинная витрина', en: 'Metal Shop Front',    rocket: 6,  c4: 3, satchel: 18, explo: 300 },
+      { id: 'auto_turret',  cat: 'defense', hp: 1000, img: './assets/raid/auto-turret.png',    isWall: false, ru: 'Автотурель',         en: 'Auto Turret',         rocket: 4,  c4: 1, satchel: 2,  explo: 112, hv: 3 },
+      { id: 'tool_cup',     cat: 'defense', hp: 100,  img: './assets/raid/tool-cup.png',       isWall: false, ru: 'Шкаф (TC)',          en: 'Tool Cupboard',       rocket: 1,  c4: 1, satchel: 1,  explo: 10,  molotov: 1 },
     ];
 
     const rcState = { cat: 'all', method: 'optimal', counts: {} };
@@ -2931,15 +2938,15 @@
         const mKey = rcState.method === 'optimal' ? rcBestMethodFor(item) : rcState.method;
         const unitQty = item[mKey] || item.rocket;
         const unitSulfur = (unitQty * RC_COSTS[mKey].sulfur).toLocaleString('ru-RU');
+        const label = ru ? item.ru : item.en;
         return `
-          <div class="glass-tile rounded-xl p-3 flex flex-col justify-between gap-2.5 ${cnt > 0 ? 'tile-active' : ''}">
-            <div class="cursor-pointer" onclick="rcAdd('${item.id}', 1)">
-              <div class="flex items-center justify-between gap-1">
-                <span class="text-[10px] font-semibold uppercase tracking-wider t-muted">${ru ? item.tagRu : item.tagEn}</span>
-                <span class="text-[10px] tabular-nums t-subtle">${item.hp} HP</span>
+          <div class="glass-tile rounded-xl p-2.5 flex flex-col justify-between gap-2 ${cnt > 0 ? 'tile-active' : ''}" title="${label}">
+            <div class="cursor-pointer flex flex-col items-center gap-1.5" onclick="rcAdd('${item.id}', 1)">
+              <div class="w-full flex items-center justify-between text-[10px] tabular-nums">
+                <span class="${cnt > 0 ? 'text-emerald-400 font-bold' : 't-muted'}">${cnt > 0 ? `×${cnt}` : `${unitSulfur}`}</span>
+                <span class="t-subtle">${item.hp} HP</span>
               </div>
-              <div class="text-xs font-semibold t-primary mt-1 leading-snug">${ru ? item.ru : item.en}</div>
-              <div class="text-[10.5px] t-muted mt-0.5 tabular-nums">${unitSulfur} ${ru ? 'серы' : 'sulfur'}</div>
+              <img src="${item.img}" class="w-16 h-16 ${item.isWall ? 'rounded-lg object-cover' : 'object-contain'} mx-auto select-none pointer-events-none" alt="${label}" />
             </div>
             <div class="flex items-center justify-between gap-1 pt-0.5">
               <button type="button" onclick="rcAdd('${item.id}', -1)" class="win-cap-btn !w-7 !h-7 glass-tile text-xs font-bold ${cnt===0 ? 'opacity-35' : ''}">−</button>
