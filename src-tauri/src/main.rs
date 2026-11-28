@@ -728,14 +728,64 @@ async fn get_servers_status() -> ServersStatusResponse {
     }
 }
 
+#[cfg(target_os = "windows")]
+fn parse_reg_dword(output: &str, value_name: &str) -> Option<u32> {
+    for raw_line in output.lines() {
+        let parts: Vec<&str> = raw_line.split_whitespace().collect();
+        if parts.len() >= 3
+            && parts[0].eq_ignore_ascii_case(value_name)
+            && parts[1].eq_ignore_ascii_case("REG_DWORD")
+        {
+            let raw_val = parts[2].trim();
+            if let Some(hex) = raw_val
+                .strip_prefix("0x")
+                .or_else(|| raw_val.strip_prefix("0X"))
+            {
+                if let Ok(n) = u32::from_str_radix(hex, 16) {
+                    return Some(n);
+                }
+            } else if let Ok(n) = raw_val.parse::<u32>() {
+                return Some(n);
+            }
+        }
+    }
+    None
+}
+
 #[tauri::command]
 async fn check_steam_running() -> bool {
     tokio::task::spawn_blocking(|| {
         #[cfg(target_os = "windows")]
         {
             const CREATE_NO_WINDOW: u32 = 0x08000000;
+            let reg_out = match Command::new("reg")
+                .args(["query", r"HKCU\Software\Valve\Steam\ActiveProcess"])
+                .creation_flags(CREATE_NO_WINDOW)
+                .output()
+            {
+                Ok(o) => o,
+                Err(_) => return false,
+            };
+
+            let reg_txt = String::from_utf8_lossy(&reg_out.stdout);
+            let pid = parse_reg_dword(&reg_txt, "pid").unwrap_or(0);
+            let active_user = parse_reg_dword(&reg_txt, "ActiveUser").unwrap_or(0);
+
+            if pid == 0 || active_user == 0 {
+                return false;
+            }
+
+            let pid_filter = format!("PID eq {}", pid);
             if let Ok(out) = Command::new("tasklist")
-                .args(["/FI", "IMAGENAME eq steam.exe", "/FO", "CSV", "/NH"])
+                .args([
+                    "/FI",
+                    "IMAGENAME eq steam.exe",
+                    "/FI",
+                    &pid_filter,
+                    "/FO",
+                    "CSV",
+                    "/NH",
+                ])
                 .creation_flags(CREATE_NO_WINDOW)
                 .output()
             {

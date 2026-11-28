@@ -2592,7 +2592,7 @@
         if (steamOk === false) {
           playLabel.textContent = t('playBtn');
           titleEl.textContent = t('statusReady');
-          openSteamModal();
+          openSteamModal(true);
           return;
         }
       }
@@ -3343,7 +3343,6 @@
       refreshServersStatus();
       setInterval(refreshServersStatus, 12000);
       setTimeout(() => checkLauncherUpdate(false), 1200);
-      setTimeout(checkSteamStatus, 4200);
 
       const initialGamePath = document.getElementById('game-path-input').value.trim();
       if (initialGamePath) {
@@ -3892,22 +3891,27 @@
     // 12. ПРОВЕРКА ЗАПУСКА STEAM
     // =========================================================================
     let steamPollTimer = null;
+    let steamPollBusy = false;
+    let steamWaitAutoLaunch = false;
 
     async function checkSteamStatus() {
       if (!LauncherBridge.isTauri()) return true;
       try {
         const ok = await LauncherBridge.invoke('check_steam_running');
-        if (ok === false) openSteamModal();
+        if (ok === false) openSteamModal(false);
         return ok !== false;
       } catch (_) {
         return true;
       }
     }
 
-    function openSteamModal() {
+    function openSteamModal(autoLaunch = false) {
       const ru = appState.lang === 'ru';
       const modal = document.getElementById('steam-modal');
       if (!modal) return;
+      steamWaitAutoLaunch = Boolean(autoLaunch);
+      steamPollBusy = false;
+
       document.getElementById('steam-modal-title').textContent = ru ? 'Steam не запущен' : 'Steam is not running';
       document.getElementById('steam-modal-desc').textContent = ru
         ? 'Для запуска VEIL RUST необходимо открыть клиент Steam.'
@@ -3919,13 +3923,24 @@
 
       clearInterval(steamPollTimer);
       steamPollTimer = setInterval(async () => {
+        if (steamPollBusy) return;
+        steamPollBusy = true;
         try {
           const ok = await LauncherBridge.invoke('check_steam_running');
           if (ok === true) {
+            const shouldLaunch = steamWaitAutoLaunch;
             closeSteamModal();
-            showToast(appState.lang === 'ru' ? 'Steam запущен' : 'Steam is running');
+            if (shouldLaunch) {
+              showToast(appState.lang === 'ru' ? 'Steam запущен — запускаем игру...' : 'Steam ready — launching game...');
+              setTimeout(() => launchGame(), 400);
+            } else {
+              showToast(appState.lang === 'ru' ? 'Steam запущен' : 'Steam is running');
+            }
           }
         } catch (_) {}
+        finally {
+          steamPollBusy = false;
+        }
       }, 1500);
     }
 
@@ -3934,6 +3949,8 @@
       if (modal) modal.classList.add('hidden');
       clearInterval(steamPollTimer);
       steamPollTimer = null;
+      steamPollBusy = false;
+      steamWaitAutoLaunch = false;
       const btn = document.getElementById('steam-launch-btn');
       if (btn) {
         btn.disabled = false;
@@ -3944,14 +3961,25 @@
     async function handleLaunchSteam() {
       const ru = appState.lang === 'ru';
       const btn = document.getElementById('steam-launch-btn');
+      const desc = document.getElementById('steam-modal-desc');
       if (btn) {
         btn.disabled = true;
-        btn.textContent = ru ? 'Запуск Steam...' : 'Starting Steam...';
+        btn.textContent = ru ? 'Ожидание Steam...' : 'Waiting for Steam...';
+      }
+      if (desc) {
+        desc.textContent = ru
+          ? 'Запускаем Steam и ждём завершения входа... Окно закроется автоматически, когда Steam будет готов.'
+          : 'Starting Steam and waiting for sign-in... This window will close automatically once Steam is ready.';
       }
       try {
         await LauncherBridge.invoke('launch_steam');
       } catch (err) {
         showToast(String(err || (ru ? 'Не удалось запустить Steam' : 'Could not launch Steam')));
+        if (desc) {
+          desc.textContent = ru
+            ? 'Для запуска VEIL RUST необходимо открыть клиент Steam.'
+            : 'Please start the Steam client before launching VEIL RUST.';
+        }
         if (btn) {
           btn.disabled = false;
           btn.textContent = ru ? 'Запустить' : 'Launch Steam';
