@@ -242,6 +242,29 @@
       transition: background-color 0.25s ease, border-color 0.25s ease;
     }
 
+    .sidebar-nav-group {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    @media (min-width: 641px) {
+      .launcher-sidebar {
+        width: 68px;
+        padding: 24px 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: space-between;
+      }
+
+      .sidebar-nav-group {
+        width: 100%;
+        flex-direction: column;
+      }
+    }
+
     @media (max-width: 640px) {
       .launcher-sidebar {
         border-right: none;
@@ -492,8 +515,21 @@
 
     /* Иконки сайдбара — без рамок и лишних капсул */
     .sidebar-icon-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0;
+      margin: 0;
+      line-height: 0;
+      flex-shrink: 0;
       color: var(--text-secondary);
       transition: background-color 0.16s ease, color 0.16s ease, transform 0.12s ease;
+    }
+
+    .sidebar-icon-btn > svg,
+    .sidebar-icon-btn > img {
+      display: block;
+      flex-shrink: 0;
     }
 
     .sidebar-icon-btn:hover {
@@ -1019,7 +1055,7 @@
       </button>
 
       <!-- Центр: Инструменты (Калькулятор рейдов, Вайпблок), Магазин и соцсети -->
-      <div class="flex sm:flex-col items-center gap-1.5">
+      <div class="sidebar-nav-group flex sm:flex-col items-center justify-center gap-1.5 w-auto sm:w-full">
         <!-- Калькулятор рейдов -->
         <button id="nav-raid" onclick="openRaidCalc()" class="sidebar-icon-btn w-10 h-10 rounded-xl flex items-center justify-center cursor-pointer" data-i18n-title="raidCalcTitle" title="Калькулятор рейдов">
           <svg class="w-[18px] h-[18px]" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
@@ -1045,11 +1081,13 @@
           <span id="wipeblock-sidebar-dot" class="hidden absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-amber-400"></span>
         </button>
 
-        <span class="w-[1px] h-5 sm:w-5 sm:h-[1px] bg-current opacity-10 my-0.5 sm:my-1 mx-1 sm:mx-0"></span>
+        <span class="w-[1px] h-5 sm:w-5 sm:h-[1px] bg-current opacity-10 my-0.5 sm:my-1.5 mx-1 sm:mx-0"></span>
 
         <button onclick="openExternal('https://veilrust.gamestores.app/', t('toastShop'))" class="sidebar-icon-btn w-10 h-10 rounded-xl flex items-center justify-center cursor-pointer" data-i18n-title="shopTitle" title="Магазин">
-          <svg class="w-[18px] h-[18px]" fill="currentColor" viewBox="0 0 24 24">
-            <path d="M7 18c-1.1 0-1.99.9-1.99 2S5.9 22 7 22s2-.9 2-2-.9-2-2-2zM1 2v2h2l3.6 7.59-1.35 2.45c-.16.28-.25.61-.25.96 0 1.1.9 2 2 2h12v-2H7.42c-.14 0-.25-.11-.25-.25l.03-.12.9-1.63h7.45c.75 0 1.41-.41 1.75-1.03l3.58-6.49A1.003 1.003 0 0020 4H5.21l-.94-2H1zm16 16c-1.1 0-1.99.9-1.99 2s.89 2 1.99 2 2-.9 2-2-.9-2-2-2z"/>
+          <svg class="w-[18px] h-[18px]" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
+            <circle cx="9" cy="20" r="1.5"/>
+            <circle cx="18" cy="20" r="1.5"/>
+            <path d="M2.5 3.5h2.7l2.2 11a1.5 1.5 0 0 0 1.5 1.2h8.8a1.5 1.5 0 0 0 1.45-1.12L21 7.5H6"/>
           </svg>
         </button>
 
@@ -3534,7 +3572,7 @@
                 <span class="${cnt > 0 ? 'text-emerald-400 font-bold' : 't-muted'}">${cnt > 0 ? `×${cnt}` : `${unitSulfur}`}</span>
                 <span class="t-subtle">${item.hp} HP</span>
               </div>
-              <img src="${item.img}" class="w-16 h-16 ${item.isWall ? 'rounded-lg object-cover' : 'object-contain'} mx-auto select-none pointer-events-none" alt="${label}" />
+              <img src="${item.img}" class="w-16 h-16 object-contain drop-shadow-[0_4px_10px_rgba(0,0,0,0.45)] mx-auto select-none pointer-events-none" alt="${label}" />
             </div>
             <div class="flex items-center justify-between gap-1 pt-0.5">
               <button type="button" onclick="rcAdd('${item.id}', -1)" class="win-cap-btn !w-7 !h-7 glass-tile text-xs font-bold ${cnt===0 ? 'opacity-35' : ''}">−</button>
