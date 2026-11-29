@@ -849,14 +849,30 @@
       box-shadow: 0 0 0 4px rgba(15, 23, 42, 0.18), 0 3px 10px rgba(15, 23, 42, 0.3);
     }
 
-    .tw-item {
-      background-color: var(--seg-bg);
-      border: 1px solid var(--card-border);
-      transition: border-color 0.15s ease, background-color 0.15s ease;
+    .tw-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 7px 10px;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: background-color 0.14s ease;
     }
 
-    .tw-item:hover {
-      border-color: var(--text-subtle);
+    .tw-row:hover {
+      background-color: var(--nav-hover);
+    }
+
+    .tw-kbd {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 10px;
+      font-weight: 600;
+      padding: 1px 6px;
+      border-radius: 5px;
+      background-color: var(--seg-bg);
+      border: 1px solid var(--card-border);
+      color: var(--text-muted);
     }
 
     /* Прогресс бар */
@@ -1454,7 +1470,7 @@
             <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/>
             </svg>
-            <span data-i18n="tabTweaker">Твикер (FPS)</span>
+            <span data-i18n="tabTweaker">Твикер</span>
           </button>
         </div>
 
@@ -1724,54 +1740,48 @@
             </div>
           </div>
 
-          <!-- ВКЛАДКА 3: ТВИКЕР (FPS) -->
-          <div id="panel-tweaker" class="hidden space-y-3.5">
-            <!-- Профили и откат -->
-            <div class="settings-card p-3.5 space-y-2.5">
-              <div class="flex flex-wrap items-center justify-between gap-2">
-                <div class="flex flex-wrap items-center gap-1.5">
-                  <button type="button" onclick="applyTweakerPreset('maxfps')" data-i18n="twProfileMaxFps" class="settings-btn-sec px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer">Макс FPS</button>
-                  <button type="button" onclick="applyTweakerPreset('pvp')" data-i18n="twProfilePvp" class="settings-btn-sec px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer">PvP Баланс</button>
-                  <button type="button" onclick="applyTweakerPreset('default')" data-i18n="twProfileDefault" class="settings-btn-sec px-3 py-1.5 rounded-lg text-xs font-medium cursor-pointer">Стандарт</button>
-                </div>
-                <button id="tw-restore-btn" type="button" onclick="restoreRustTweaksBackup()" data-i18n="twRestoreBtn" class="settings-btn-sec px-3 py-1.5 rounded-lg text-xs font-medium cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed">
-                  Восстановить бэкап
-                </button>
+          <!-- ВКЛАДКА 3: ТВИКЕР -->
+          <div id="panel-tweaker" class="hidden space-y-3">
+            <!-- Профили и действия -->
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="seg-group p-1 rounded-xl flex items-center gap-1">
+                <button type="button" data-tw-preset="maxfps" onclick="applyTweakerPreset('maxfps')" data-i18n="twProfileMaxFps" class="seg-btn px-3 py-1.5 rounded-lg text-xs cursor-pointer">Макс FPS</button>
+                <button type="button" data-tw-preset="pvp" onclick="applyTweakerPreset('pvp')" data-i18n="twProfilePvp" class="seg-btn px-3 py-1.5 rounded-lg text-xs cursor-pointer">PvP</button>
+                <button type="button" data-tw-preset="default" onclick="applyTweakerPreset('default')" data-i18n="twProfileDefault" class="seg-btn px-3 py-1.5 rounded-lg text-xs cursor-pointer">Стандарт</button>
               </div>
-              <div id="tw-cfg-status" class="text-[11px] t-muted">
-                Автоматический бэкап создаётся перед первым применением (client.cfg.veil_bak).
+              <div class="flex items-center gap-2">
+                <button id="tw-restore-btn" type="button" onclick="restoreRustTweaksBackup()" data-i18n="twRestoreBtn" title="Восстановить бэкап" class="settings-btn-sec h-9 px-3.5 rounded-xl text-xs font-medium cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed">
+                  Сброс
+                </button>
+                <button type="button" onclick="applyRustTweaks()" data-i18n="twApplyBtn" class="settings-btn-primary h-9 px-4 rounded-xl text-xs font-bold cursor-pointer">
+                  Применить
+                </button>
               </div>
             </div>
 
-            <!-- Основные ползунки и лимиты -->
-            <div class="settings-card p-4 space-y-3.5">
-              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                <div class="tw-item rounded-xl px-3.5 py-3 space-y-2">
+            <!-- Ползунки и лимиты -->
+            <div class="settings-card p-4 space-y-4">
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div class="space-y-2">
                   <div class="flex items-center justify-between text-xs">
-                    <span data-i18n="twFovLbl" class="font-semibold t-primary">Угол обзора (FOV)</span>
-                    <span id="tw-fov-val" class="px-2 py-0.5 rounded-md bg-white/10 font-mono text-[11px] font-bold t-primary tabular-nums">90°</span>
+                    <span data-i18n="twFovLbl" class="font-medium t-secondary">FOV</span>
+                    <span id="tw-fov-val" class="font-mono text-xs font-bold t-primary tabular-nums">90°</span>
                   </div>
                   <input id="tw-fov-range" type="range" min="70" max="90" step="1" value="90" style="--val-pct: 100%" oninput="onTwRangeChange('fov', this.value)" class="tw-range" />
-                  <div class="flex justify-between text-[10px] t-subtle font-mono">
-                    <span>70°</span><span>90°</span>
-                  </div>
                 </div>
 
-                <div class="tw-item rounded-xl px-3.5 py-3 space-y-2">
+                <div class="space-y-2">
                   <div class="flex items-center justify-between text-xs">
-                    <span data-i18n="twDrawLbl" class="font-semibold t-primary">Дальность прорисовки</span>
-                    <span id="tw-draw-val" class="px-2 py-0.5 rounded-md bg-white/10 font-mono text-[11px] font-bold t-primary tabular-nums">1500</span>
+                    <span data-i18n="twDrawLbl" class="font-medium t-secondary">Прорисовка</span>
+                    <span id="tw-draw-val" class="font-mono text-xs font-bold t-primary tabular-nums">1500</span>
                   </div>
                   <input id="tw-draw-range" type="range" min="500" max="2500" step="100" value="1500" style="--val-pct: 50%" oninput="onTwRangeChange('drawDistance', this.value)" class="tw-range" />
-                  <div class="flex justify-between text-[10px] t-subtle font-mono">
-                    <span>500</span><span>2500</span>
-                  </div>
                 </div>
               </div>
 
-              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 pt-0.5">
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-0.5">
                 <div>
-                  <div data-i18n="twFpsLbl" class="text-xs font-semibold t-primary mb-1.5">Лимит FPS</div>
+                  <div data-i18n="twFpsLbl" class="text-xs font-medium t-secondary mb-1.5">FPS</div>
                   <div class="seg-group p-1 rounded-xl grid grid-cols-5 gap-1">
                     <button type="button" data-tw-fps="60" onclick="setTwFpsLimit(60)" class="seg-btn py-1.5 rounded-lg text-[11px] cursor-pointer">60</button>
                     <button type="button" data-tw-fps="120" onclick="setTwFpsLimit(120)" class="seg-btn py-1.5 rounded-lg text-[11px] cursor-pointer">120</button>
@@ -1782,7 +1792,7 @@
                 </div>
 
                 <div>
-                  <div data-i18n="twGcLbl" class="text-xs font-semibold t-primary mb-1.5">Буфер GC (ОЗУ)</div>
+                  <div data-i18n="twGcLbl" class="text-xs font-medium t-secondary mb-1.5">Буфер GC</div>
                   <div class="seg-group p-1 rounded-xl grid grid-cols-4 gap-1">
                     <button type="button" data-tw-gc="256" onclick="setTwGcBuffer(256)" class="seg-btn py-1.5 rounded-lg text-[11px] cursor-pointer">256</button>
                     <button type="button" data-tw-gc="1024" onclick="setTwGcBuffer(1024)" class="seg-btn active py-1.5 rounded-lg text-[11px] cursor-pointer">1024</button>
@@ -1793,114 +1803,83 @@
               </div>
             </div>
 
-            <!-- Графика и FPS-твики (client.cfg) -->
-            <div class="settings-card p-4 space-y-2.5">
-              <div data-i18n="twGraphicsTitle" class="text-[13px] font-semibold t-primary">Оптимизация графики (client.cfg)</div>
-              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                <div onclick="toggleTwSwitch('noGibs')" class="tw-item flex items-center justify-between gap-2.5 px-3 py-2 rounded-xl cursor-pointer">
-                  <div class="min-w-0">
-                    <div data-i18n="twNoGibs" class="text-xs font-medium t-primary truncate">Убрать обломки</div>
-                    <div class="text-[10.5px] font-mono t-subtle truncate">effects.maxgibs 0</div>
-                  </div>
+            <!-- Графика -->
+            <div class="settings-card p-3">
+              <div data-i18n="twGraphicsTitle" class="text-[11px] font-semibold uppercase tracking-wider t-subtle px-2.5 mb-1.5">Графика</div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-0.5">
+                <div onclick="toggleTwSwitch('noGibs')" title="effects.maxgibs 0" class="tw-row">
+                  <span data-i18n="twNoGibs" class="text-[13px] t-primary truncate">Без обломков</span>
                   <span id="tw-sw-noGibs" class="tw-switch"><span class="tw-slider"></span></span>
                 </div>
 
-                <div onclick="toggleTwSwitch('noShadows')" class="tw-item flex items-center justify-between gap-2.5 px-3 py-2 rounded-xl cursor-pointer">
-                  <div class="min-w-0">
-                    <div data-i18n="twNoShadows" class="text-xs font-medium t-primary truncate">Отключить тени</div>
-                    <div class="text-[10.5px] font-mono t-subtle truncate">shadowquality 0</div>
-                  </div>
+                <div onclick="toggleTwSwitch('noShadows')" title="graphics.shadowquality 0" class="tw-row">
+                  <span data-i18n="twNoShadows" class="text-[13px] t-primary truncate">Без теней</span>
                   <span id="tw-sw-noShadows" class="tw-switch"><span class="tw-slider"></span></span>
                 </div>
 
-                <div onclick="toggleTwSwitch('noPostFx')" class="tw-item flex items-center justify-between gap-2.5 px-3 py-2 rounded-xl cursor-pointer">
-                  <div class="min-w-0">
-                    <div data-i18n="twNoPostFx" class="text-xs font-medium t-primary truncate">Убрать постэффекты</div>
-                    <div class="text-[10.5px] font-mono t-subtle truncate">Bloom / Blur / AO</div>
-                  </div>
+                <div onclick="toggleTwSwitch('noPostFx')" title="Bloom / MotionBlur / Vignette / AO" class="tw-row">
+                  <span data-i18n="twNoPostFx" class="text-[13px] t-primary truncate">Без постэффектов</span>
                   <span id="tw-sw-noPostFx" class="tw-switch on"><span class="tw-slider"></span></span>
                 </div>
 
-                <div onclick="toggleTwSwitch('noHeadbob')" class="tw-item flex items-center justify-between gap-2.5 px-3 py-2 rounded-xl cursor-pointer">
-                  <div class="min-w-0">
-                    <div data-i18n="twNoHeadbob" class="text-xs font-medium t-primary truncate">Без тряски камеры</div>
-                    <div class="text-[10.5px] font-mono t-subtle truncate">headbob / hurtpunch</div>
-                  </div>
+                <div onclick="toggleTwSwitch('noHeadbob')" title="client.headbob / client.hurtpunch" class="tw-row">
+                  <span data-i18n="twNoHeadbob" class="text-[13px] t-primary truncate">Без тряски</span>
                   <span id="tw-sw-noHeadbob" class="tw-switch on"><span class="tw-slider"></span></span>
                 </div>
 
-                <div onclick="toggleTwSwitch('lowWater')" class="tw-item flex items-center justify-between gap-2.5 px-3 py-2 rounded-xl cursor-pointer">
-                  <div class="min-w-0">
-                    <div data-i18n="twLowWater" class="text-xs font-medium t-primary truncate">Упростить воду</div>
-                    <div class="text-[10.5px] font-mono t-subtle truncate">water.quality 0</div>
-                  </div>
+                <div onclick="toggleTwSwitch('lowWater')" title="water.quality 0 / water.reflections 0" class="tw-row">
+                  <span data-i18n="twLowWater" class="text-[13px] t-primary truncate">Простая вода</span>
                   <span id="tw-sw-lowWater" class="tw-switch"><span class="tw-slider"></span></span>
                 </div>
 
-                <div onclick="toggleTwSwitch('noVsync')" class="tw-item flex items-center justify-between gap-2.5 px-3 py-2 rounded-xl cursor-pointer">
-                  <div class="min-w-0">
-                    <div data-i18n="twNoVsync" class="text-xs font-medium t-primary truncate">Отключить V-Sync</div>
-                    <div class="text-[10.5px] font-mono t-subtle truncate">graphics.vsync 0</div>
-                  </div>
+                <div onclick="toggleTwSwitch('noVsync')" title="graphics.vsync 0" class="tw-row">
+                  <span data-i18n="twNoVsync" class="text-[13px] t-primary truncate">Без V-Sync</span>
                   <span id="tw-sw-noVsync" class="tw-switch on"><span class="tw-slider"></span></span>
                 </div>
 
-                <div onclick="toggleTwSwitch('showPerf')" class="tw-item flex items-center justify-between gap-2.5 px-3 py-2 rounded-xl cursor-pointer sm:col-span-2">
-                  <div class="min-w-0">
-                    <div data-i18n="twShowPerf" class="text-xs font-medium t-primary truncate">Счётчик FPS и пинга в игре</div>
-                    <div class="text-[10.5px] font-mono t-subtle truncate">global.perf 2</div>
-                  </div>
+                <div onclick="toggleTwSwitch('showPerf')" title="global.perf 2" class="tw-row">
+                  <span data-i18n="twShowPerf" class="text-[13px] t-primary truncate">FPS и пинг</span>
                   <span id="tw-sw-showPerf" class="tw-switch on"><span class="tw-slider"></span></span>
                 </div>
               </div>
             </div>
 
-            <!-- PvP бинды (keys.cfg) -->
-            <div class="settings-card p-4 space-y-2.5">
-              <div data-i18n="twBindsTitle" class="text-[13px] font-semibold t-primary">Полезные PvP-бинды (keys.cfg)</div>
-              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                <div onclick="toggleTwSwitch('bindAutorun')" class="tw-item flex items-center justify-between gap-2.5 px-3 py-2 rounded-xl cursor-pointer">
-                  <div class="min-w-0">
-                    <div data-i18n="twBindAutorun" class="text-xs font-medium t-primary truncate">Автобег (K)</div>
-                    <div class="text-[10.5px] font-mono t-subtle truncate">bind k forward;sprint</div>
-                  </div>
+            <!-- Бинды -->
+            <div class="settings-card p-3">
+              <div data-i18n="twBindsTitle" class="text-[11px] font-semibold uppercase tracking-wider t-subtle px-2.5 mb-1.5">Бинды</div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-0.5">
+                <div onclick="toggleTwSwitch('bindAutorun')" title="bind k forward;sprint" class="tw-row">
+                  <span class="flex items-center gap-2 min-w-0">
+                    <span data-i18n="twBindAutorun" class="text-[13px] t-primary truncate">Автобег</span>
+                    <span class="tw-kbd">K</span>
+                  </span>
                   <span id="tw-sw-bindAutorun" class="tw-switch"><span class="tw-slider"></span></span>
                 </div>
 
-                <div onclick="toggleTwSwitch('bindCombatlog')" class="tw-item flex items-center justify-between gap-2.5 px-3 py-2 rounded-xl cursor-pointer">
-                  <div class="min-w-0">
-                    <div data-i18n="twBindCombatlog" class="text-xs font-medium t-primary truncate">Комбатлог (F2)</div>
-                    <div class="text-[10.5px] font-mono t-subtle truncate">consoletoggle;combatlog</div>
-                  </div>
+                <div onclick="toggleTwSwitch('bindCombatlog')" title="bind f2 consoletoggle;combatlog" class="tw-row">
+                  <span class="flex items-center gap-2 min-w-0">
+                    <span data-i18n="twBindCombatlog" class="text-[13px] t-primary truncate">Комбатлог</span>
+                    <span class="tw-kbd">F2</span>
+                  </span>
                   <span id="tw-sw-bindCombatlog" class="tw-switch"><span class="tw-slider"></span></span>
                 </div>
 
-                <div onclick="toggleTwSwitch('bindGc')" class="tw-item flex items-center justify-between gap-2.5 px-3 py-2 rounded-xl cursor-pointer">
-                  <div class="min-w-0">
-                    <div data-i18n="twBindGc" class="text-xs font-medium t-primary truncate">Очистка ОЗУ (F4)</div>
-                    <div class="text-[10.5px] font-mono t-subtle truncate">bind f4 gc.collect</div>
-                  </div>
+                <div onclick="toggleTwSwitch('bindGc')" title="bind f4 gc.collect" class="tw-row">
+                  <span class="flex items-center gap-2 min-w-0">
+                    <span data-i18n="twBindGc" class="text-[13px] t-primary truncate">Очистка ОЗУ</span>
+                    <span class="tw-kbd">F4</span>
+                  </span>
                   <span id="tw-sw-bindGc" class="tw-switch"><span class="tw-slider"></span></span>
                 </div>
 
-                <div onclick="toggleTwSwitch('bindHoverloot')" class="tw-item flex items-center justify-between gap-2.5 px-3 py-2 rounded-xl cursor-pointer">
-                  <div class="min-w-0">
-                    <div data-i18n="twBindHoverloot" class="text-xs font-medium t-primary truncate">Быстрый лут (H)</div>
-                    <div class="text-[10.5px] font-mono t-subtle truncate">bind h +hoverloot</div>
-                  </div>
+                <div onclick="toggleTwSwitch('bindHoverloot')" title="bind h +hoverloot" class="tw-row">
+                  <span class="flex items-center gap-2 min-w-0">
+                    <span data-i18n="twBindHoverloot" class="text-[13px] t-primary truncate">Быстрый лут</span>
+                    <span class="tw-kbd">H</span>
+                  </span>
                   <span id="tw-sw-bindHoverloot" class="tw-switch on"><span class="tw-slider"></span></span>
                 </div>
               </div>
-            </div>
-
-            <!-- Применить конфиг -->
-            <div class="settings-card p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div data-i18n="twBackupHint" class="text-[11.5px] t-muted">
-                Изменения сразу записываются в cfg/client.cfg и cfg/keys.cfg.
-              </div>
-              <button type="button" onclick="applyRustTweaks()" data-i18n="twApplyBtn" class="settings-btn-primary h-9 px-5 rounded-xl text-xs font-bold shrink-0 cursor-pointer">
-                Применить к игре
-              </button>
             </div>
           </div>
 
@@ -2026,43 +2005,38 @@
         settingsHeader: 'Настройки',
         tabAppearance: 'Внешний вид',
         tabGame: 'Игра и загрузка',
-        tabTweaker: 'Твикер (FPS)',
+        tabTweaker: 'Твикер',
         secAppearanceTitle: 'Внешний вид',
         secAppearanceSub: 'Выберите внешний вид приложения.',
         secGameTitle: 'Игра и загрузка',
         secGameSub: 'Сервер загрузки, путь клиента и параметры запуска Rust.',
-        secTweakerTitle: 'Твикер (FPS и PvP)',
-        secTweakerSub: 'Оптимизация cfg/client.cfg и cfg/keys.cfg в стиле RustTweaker.',
+        secTweakerTitle: 'Твикер',
+        secTweakerSub: 'Оптимизация графики и биндов.',
         twProfileMaxFps: 'Макс FPS',
-        twProfilePvp: 'PvP Баланс',
+        twProfilePvp: 'PvP',
         twProfileDefault: 'Стандарт',
-        twRestoreBtn: 'Восстановить бэкап',
-        twFovLbl: 'Угол обзора (FOV)',
-        twDrawLbl: 'Дальность прорисовки',
-        twFpsLbl: 'Лимит FPS',
-        twGcLbl: 'Буфер GC (ОЗУ)',
-        twGraphicsTitle: 'Оптимизация графики (client.cfg)',
-        twNoGibs: 'Убрать обломки',
-        twNoShadows: 'Отключить тени',
-        twNoPostFx: 'Убрать постэффекты',
-        twNoHeadbob: 'Без тряски камеры',
-        twLowWater: 'Упростить воду',
-        twNoVsync: 'Отключить V-Sync',
-        twShowPerf: 'Счётчик FPS и пинга в игре',
-        twBindsTitle: 'Полезные PvP-бинды (keys.cfg)',
-        twBindAutorun: 'Автобег (K)',
-        twBindCombatlog: 'Комбатлог (F2)',
-        twBindGc: 'Очистка ОЗУ (F4)',
-        twBindHoverloot: 'Быстрый лут (H)',
-        twBackupHint: 'Изменения сразу записываются в cfg/client.cfg и cfg/keys.cfg.',
-        twApplyBtn: 'Применить к игре',
-        twApplied: 'Твики применены к конфигу Rust',
-        twRestored: 'Конфиг восстановлен из резервной копии',
+        twRestoreBtn: 'Сброс',
+        twFovLbl: 'FOV',
+        twDrawLbl: 'Прорисовка',
+        twFpsLbl: 'FPS',
+        twGcLbl: 'Буфер GC',
+        twGraphicsTitle: 'Графика',
+        twNoGibs: 'Без обломков',
+        twNoShadows: 'Без теней',
+        twNoPostFx: 'Без постэффектов',
+        twNoHeadbob: 'Без тряски',
+        twLowWater: 'Простая вода',
+        twNoVsync: 'Без V-Sync',
+        twShowPerf: 'FPS и пинг',
+        twBindsTitle: 'Бинды',
+        twBindAutorun: 'Автобег',
+        twBindCombatlog: 'Комбатлог',
+        twBindGc: 'Очистка ОЗУ',
+        twBindHoverloot: 'Быстрый лут',
+        twApplyBtn: 'Применить',
+        twApplied: 'Твики применены',
+        twRestored: 'Конфиг восстановлен',
         twNoPath: 'Сначала укажите папку с игрой во вкладке «Игра и загрузка»',
-        twStatusLoaded: 'Загружен текущий конфиг из папки игры.',
-        twStatusNew: 'Файл client.cfg пока не найден — будет создан при применении.',
-        twStatusBackupReady: 'Резервная копия найдена (client.cfg.veil_bak).',
-        twStatusBackupAuto: 'Автобэкап (client.cfg.veil_bak) создастся при первом применении.',
         langTitle: 'Язык',
         langSub: 'Выберите язык интерфейса',
         themeTitle: 'Тема',
@@ -2149,43 +2123,38 @@
         settingsHeader: 'Settings',
         tabAppearance: 'Appearance',
         tabGame: 'Game & Downloads',
-        tabTweaker: 'Tweaker (FPS)',
+        tabTweaker: 'Tweaker',
         secAppearanceTitle: 'Appearance',
         secAppearanceSub: 'Choose the appearance of the application.',
         secGameTitle: 'Game & Downloads',
         secGameSub: 'Download mirror, game directory and Rust launch arguments.',
-        secTweakerTitle: 'Tweaker (FPS & PvP)',
-        secTweakerSub: 'RustTweaker-style optimization for cfg/client.cfg and cfg/keys.cfg.',
+        secTweakerTitle: 'Tweaker',
+        secTweakerSub: 'Graphics and keybind tweaks.',
         twProfileMaxFps: 'Max FPS',
-        twProfilePvp: 'PvP Balanced',
+        twProfilePvp: 'PvP',
         twProfileDefault: 'Standard',
-        twRestoreBtn: 'Restore backup',
-        twFovLbl: 'Field of view (FOV)',
+        twRestoreBtn: 'Reset',
+        twFovLbl: 'FOV',
         twDrawLbl: 'Draw distance',
-        twFpsLbl: 'FPS limit',
-        twGcLbl: 'GC buffer (RAM)',
-        twGraphicsTitle: 'Graphics optimization (client.cfg)',
-        twNoGibs: 'Disable gibs',
-        twNoShadows: 'Disable shadows',
-        twNoPostFx: 'Disable post-FX',
+        twFpsLbl: 'FPS',
+        twGcLbl: 'GC buffer',
+        twGraphicsTitle: 'Graphics',
+        twNoGibs: 'No gibs',
+        twNoShadows: 'No shadows',
+        twNoPostFx: 'No post-FX',
         twNoHeadbob: 'No camera shake',
-        twLowWater: 'Low water quality',
-        twNoVsync: 'Disable V-Sync',
-        twShowPerf: 'FPS & ping counter',
-        twBindsTitle: 'Useful PvP keybinds (keys.cfg)',
-        twBindAutorun: 'Auto-run (K)',
-        twBindCombatlog: 'Combatlog (F2)',
-        twBindGc: 'Clear RAM (F4)',
-        twBindHoverloot: 'Hoverloot (H)',
-        twBackupHint: 'Changes are written directly to cfg/client.cfg and cfg/keys.cfg.',
-        twApplyBtn: 'Apply to game',
-        twApplied: 'Tweaks applied to Rust config',
-        twRestored: 'Config restored from backup',
+        twLowWater: 'Low water',
+        twNoVsync: 'No V-Sync',
+        twShowPerf: 'FPS & ping',
+        twBindsTitle: 'Keybinds',
+        twBindAutorun: 'Auto-run',
+        twBindCombatlog: 'Combatlog',
+        twBindGc: 'Clear RAM',
+        twBindHoverloot: 'Hoverloot',
+        twApplyBtn: 'Apply',
+        twApplied: 'Tweaks applied',
+        twRestored: 'Config restored',
         twNoPath: 'Set the game folder in «Game & Downloads» first',
-        twStatusLoaded: 'Loaded active config from game folder.',
-        twStatusNew: 'client.cfg not found yet — will be created when applied.',
-        twStatusBackupReady: 'Backup available (client.cfg.veil_bak).',
-        twStatusBackupAuto: 'Auto-backup (client.cfg.veil_bak) will be created on first apply.',
         langTitle: 'Language',
         langSub: 'Select interface language',
         themeTitle: 'Theme',
@@ -2898,6 +2867,8 @@
       configExists: false
     };
 
+    let twActivePreset = null;
+
     function syncTweakerUI() {
       const fovRange = document.getElementById('tw-fov-range');
       const fovVal = document.getElementById('tw-fov-val');
@@ -2917,6 +2888,10 @@
         drawRange.style.setProperty('--val-pct', `${drawPct}%`);
       }
       if (drawVal) drawVal.textContent = drawNum;
+
+      document.querySelectorAll('[data-tw-preset]').forEach(btn => {
+        btn.classList.toggle('active', btn.getAttribute('data-tw-preset') === twActivePreset);
+      });
 
       const fpsOpts = [60, 120, 144, 240, 0];
       const closestFps = fpsOpts.includes(Number(twState.fpsLimit)) ? Number(twState.fpsLimit) : (Number(twState.fpsLimit) > 240 ? 0 : 240);
@@ -2941,36 +2916,34 @@
       if (restoreBtn) {
         restoreBtn.disabled = !twState.hasBackup;
       }
-
-      const statusEl = document.getElementById('tw-cfg-status');
-      if (statusEl) {
-        const cfgPart = twState.configExists ? t('twStatusLoaded') : t('twStatusNew');
-        const bakPart = twState.hasBackup ? t('twStatusBackupReady') : t('twStatusBackupAuto');
-        statusEl.textContent = `${cfgPart} ${bakPart}`;
-      }
     }
 
     function onTwRangeChange(field, value) {
+      twActivePreset = null;
       twState[field] = Number(value);
       syncTweakerUI();
     }
 
     function setTwFpsLimit(val) {
+      twActivePreset = null;
       twState.fpsLimit = Number(val);
       syncTweakerUI();
     }
 
     function setTwGcBuffer(val) {
+      twActivePreset = null;
       twState.gcBuffer = Number(val);
       syncTweakerUI();
     }
 
     function toggleTwSwitch(key) {
+      twActivePreset = null;
       twState[key] = !twState[key];
       syncTweakerUI();
     }
 
     function applyTweakerPreset(preset) {
+      twActivePreset = preset;
       if (preset === 'maxfps') {
         Object.assign(twState, {
           fov: 90,
